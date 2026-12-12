@@ -6,7 +6,7 @@ This is a separate project from [the original DualSync](https://github.com/sethu
 
 ## Get the app
 
-[Open Windows builds](https://github.com/sethun-r/dual-sync/actions/workflows/build.yml). Select a successful run, sign into GitHub if necessary and download **DualSync-Spotify-win-x64** under Artifacts. Extract the ZIP and open **DualSync.exe** on each laptop. The executable includes .NET and opens a local window in Edge, or your default browser. This build is unsigned.
+[Open Windows builds](https://github.com/sethun-r/Dual-Sync-Spotify/actions/workflows/build.yml). Select a successful run, sign into GitHub if necessary and download **DualSync-Spotify-win-x64** under Artifacts. Extract the ZIP and open **DualSync.exe** on each laptop. The executable includes .NET and opens a local window in Edge, or your default browser. This build is unsigned.
 
 ## Connect Spotify once
 

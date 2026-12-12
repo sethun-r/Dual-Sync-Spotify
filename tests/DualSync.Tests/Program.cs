@@ -134,6 +134,10 @@ using var main = new Conductor(local, 0);
 main.Room.Start(loop);
 int port = main.Room.Port;
 var code = main.Room.View().Code!;
+// A synthetic /32 aims the discovery probe at loopback on machines with no Wi-Fi.
+var offers = await Room.Find(loop with { Mask = "255.255.255.255" }, ct, port);
+Check(offers.Length == 1 && offers[0].Ip == loop.Ip, "Discovery query and host offer on loopback");
+Check(main.Room.View().Peers.Length == 0 && !offers[0].Name.Contains(code), "Discovery neither joins nor reveals the invite");
 var laptop = new Fake();
 var third = new Fake();
 using var one = new Conductor(laptop, port);

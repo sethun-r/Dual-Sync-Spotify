@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="key" content="{{KEY}}" />
+    <meta name="color-scheme" content="dark" />
+    <title>Dual Sync</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="#room"><img src="/mark.svg" alt="" />Dual Sync</a>
+      <nav aria-label="Main">
+        <a href="#room" data-page="room"><i data-icon="radio"></i><span>Your room</span></a>
+        <a href="#search" data-page="search"><i data-icon="search"></i><span>Search</span></a>
+        <a href="#queue" data-page="queue"
+          ><i data-icon="queue"></i><span>Queue</span><small id="qCount"></small
+        ></a>
+        <a href="#settings" data-page="settings"><i data-icon="gear"></i><span>Settings</span></a>
+      </nav>
+      <div class="sidefoot">
+        <div class="local">
+          <i data-icon="laptop"></i>
+          <div class="cut">
+            <b id="machine">This laptop</b><small id="network">Checking Wi-Fi…</small>
+          </div>
+        </div>
+        <button class="bare" id="quit" title="Quit Dual Sync" aria-label="Quit Dual Sync">
+          <i data-icon="exit"></i>Quit Dual Sync
+        </button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <form id="quick" class="searchbox">
+          <i data-icon="search"></i
+          ><input
+            id="lookup"
+            type="search"
+            maxlength="250"
+            placeholder="Search songs or paste a Spotify link"
+            aria-label="Search songs or paste a Spotify link"
+          />
+        </form>
+        <button id="profile" class="spotify">
+          <img src="/spotify.svg" alt="" /><span id="identity">Connect Spotify</span>
+        </button>
+      </header>
+      <div id="warning" role="alert" hidden>
+        <span></span><button class="bare" aria-label="Dismiss" id="dismiss">×</button>
+      </div>
+      <div class="content">
+        <section id="room">
+          <div class="hero">
+            <img class="record" src="/vinyl.svg" alt="" />
+            <div class="heroText">
+              <div class="eyebrow"><i data-icon="radio"></i><span id="role">Wi-Fi listening</span></div>
+              <h1 id="title">Listen together</h1>
+              <p id="description">
+                One song, multiple laptops. Each plays through its own Spotify account.
+              </p>
+              <div id="invite" hidden>
+                <button id="copyCode" title="Copy room code">
+                  <span></span><i data-icon="copy"></i></button
+                ><small id="ip"></small>
+              </div>
+              <div class="actions" id="idleBtns">
+                <button class="primary" id="host"><i data-icon="plus"></i>Start a room</button
+                ><button class="outline" id="join">Join a room</button>
+              </div>
+              <div class="actions" id="liveBtns" hidden>
+                <button class="primary" id="pick"><i data-icon="search"></i>Find a song</button
+                ><button class="outline" id="leave">Leave room</button>
+              </div>
+            </div>
+          </div>
+          <div class="lower">
+            <article>
+              <div class="caption">
+                <h2>Devices</h2>
+                <span class="count" id="peerCount">1</span>
+              </div>
+              <div id="seats"></div>
+              <div id="peerNote" class="note"></div>
+            </article>
+            <article class="timing">
+              <div class="caption">
+                <h2>Start delay</h2>
+                <span class="auto"><i data-icon="pulse"></i>Adaptive</span>
+              </div>
+              <div class="chart">
+                <strong id="delay">100</strong><span>ms</span>
+                <div id="wave" aria-hidden="true"></div>
+              </div>
+              <p id="timingText">
+                Uses 500 ms if a laptop’s ping exceeds 30 ms or Wi-Fi becomes unstable.
+              </p>
+            </article>
+          </div>
+        </section>
+        <section id="search" hidden>
+          <h1>Search</h1>
+          <p id="searchText">Find a song by artist, title or Spotify track link.</p>
+          <div class="tracks" id="results"></div>
+          <div id="emptySearch" class="empty">
+            <i data-icon="search"></i><b>Find your first song</b
+            ><button class="primary" id="focus">Search Spotify</button>
+          </div>
+        </section>
+        <section id="queue" hidden>
+          <div class="caption">
+            <h1>Play queue</h1>
+            <button id="clear" class="outline compact">Clear queue</button>
+          </div>
+          <p>
+            Choose the next song with the skip button. This queue stays on the host until the window
+            closes.
+          </p>
+          <div class="tracks" id="queueRows"></div>
+          <div id="emptyQueue" class="empty">
+            <i data-icon="queue"></i><b>Your queue is empty</b
+            ><a href="#search" class="primary">Find a song</a>
+          </div>
+        </section>
+        <section id="settings" hidden>
+          <h1>Settings</h1>
+          <p>Connect each laptop with a separate Spotify Premium account.</p>
+          <article class="panel">
+            <div class="caption">
+              <h2>Spotify account</h2>
+              <span id="connection" class="auto">Disconnected</span>
+            </div>
+            <form id="login">
+              <ol>
+                <li>
+                  Open the
+                  <a target="_blank" rel="noopener" href="https://developer.spotify.com/dashboard"
+                    >Spotify developer dashboard</a
+                  >
+                  and create a Web API app.
+                </li>
+                <li>
+                  Add this exact redirect URI and save.
+                  <button type="button" id="redirect" class="code">
+                    <span>http://127.0.0.1:47911/callback</span><i data-icon="copy"></i>
+                  </button>
+                </li>
+                <li>
+                  Add the other accounts in <b>User Management</b>. Use this app’s Client ID on each
+                  laptop.
+                </li>
+              </ol>
+              <label for="clientId">Client ID</label>
+              <input
+                type="text"
+                id="clientId"
+                required
+                maxlength="32"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="32 characters from your app settings"
+              />
+              <small>Keep your client secret private. Dual Sync only needs the public ID.</small>
+              <button class="primary" type="submit">Connect Spotify</button>
+            </form>
+            <div id="signed" hidden>
+              <p>Open Spotify on this laptop. Play a song briefly if your computer is missing.</p>
+              <label for="players">Play on this computer</label>
+              <div class="actions">
+                <select id="players" aria-label="Spotify player"></select
+                ><button id="refresh" class="outline compact">Refresh</button>
+              </div>
+              <div class="actions">
+                <button id="select" class="primary">Use this player</button
+                ><button class="bare" id="disconnect">Disconnect Spotify</button>
+              </div>
+              <small
+                >Leaving a room keeps Spotify playing. Disconnecting clears the saved sign-in on this
+                PC.</small
+              >
+            </div>
+          </article>
+          <article class="panel">
+            <h2>Wi-Fi &amp; playback</h2>
+            <label for="adapters">Local Wi-Fi adapter</label>
+            <div class="actions">
+              <select id="adapters" aria-label="Wi-Fi adapter"></select
+              ><button id="reload" class="outline compact">Refresh</button>
+            </div>
+            <div class="toggleRow">
+              <div>
+                <b>Follow host and correct drift</b>
+                <p>
+                  Check track and position every few seconds. Spotify can take time to apply commands.
+                </p>
+              </div>
+              <input
+                id="follow"
+                aria-label="Follow host and correct drift"
+                type="checkbox"
+                role="switch"
+              />
+            </div>
+          </article>
+          <details>
+            <summary>Privacy and permissions</summary>
+            <p>
+              Dual Sync reads and controls playback for the computer you choose. Spotify sign-in stays on
+              this PC. Members of your room share device names, timing and track IDs. Use a trusted
+              private Wi-Fi network and share the room code only with people you trust.
+            </p>
+            <p>
+              Disconnect above to remove the local sign-in. You can revoke access in
+              <a href="https://www.spotify.com/account/apps/" target="_blank" rel="noopener"
+                >your Spotify account</a
+              >. Dual Sync is an independent app.
+            </p>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <div id="playing" class="local">
+        <div class="placeholder"><i data-icon="note"></i></div>
+        <div class="cut"><b>No song selected</b><small>Spotify</small></div>
+      </div>
+      <div class="transport">
+        <div class="controls">
+          <button id="back" aria-label="Previous track" title="Previous track">
+            <i data-icon="prev"></i>
+          </button>
+          <button id="play" aria-label="Play" title="Play"><i data-icon="play"></i></button>
+          <button id="next" aria-label="Next track" title="Play next from queue">
+            <i data-icon="next"></i>
+          </button>
+        </div>
+        <div class="progress">
+          <time id="elapsed">0:00</time
+          ><input
+            type="range"
+            aria-label="Seek in current track"
+            id="seek"
+            value="0"
+            min="0"
+            max="100"
+          /><time id="length">0:00</time>
+        </div>
+      </div>
+      <div class="rightTools">
+        <button id="resync" class="bare" title="Align guests with the host">
+          <i data-icon="sync"></i><span>Resync</span></button
+        ><a class="bare" href="#queue" title="Queue" aria-label="Queue"><i data-icon="queue"></i></a>
+      </div>
+    </footer>
+    <dialog id="modal">
+      <div class="caption">
+        <h2 id="modalTitle">Join a room</h2>
+        <button class="bare close" id="close" aria-label="Close">×</button>
+      </div>
+      <p id="modalHint"></p>
+      <div id="offers"></div>
+      <form id="pair">
+        <label for="address">Host IP address</label
+        ><input id="address" required maxlength="15" placeholder="192.168.1.5" autocomplete="off" />
+        <label for="pin">Room code</label
+        ><input
+          id="pin"
+          required
+          maxlength="24"
+          placeholder="XXXX-XXXX-XXXX-XXXX"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <div class="actions">
+          <button class="primary" type="submit">Join room</button
+          ><button class="bare" id="scan" type="button">Scan again</button>
+        </div>
+      </form>
+      <div id="confirmBtns" class="actions" hidden>
+        <button class="primary" id="confirm">Confirm</button
+        ><button class="outline" id="cancel">Cancel</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

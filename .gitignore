@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+dist/
+publish/
+*.user
+*.log
+*.pfx
+.env*
+node_modules/

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 480">
+<defs>
+ <linearGradient id="edge" x2=".7" y2=".9"><stop stop-color="#abffcd"/><stop offset=".32" stop-color="#2f633d"/><stop offset=".52"/><stop offset=".9" stop-color="#448464"/><stop offset="1"/></linearGradient>
+ <radialGradient id="disc"><stop stop-color="#151f19"/><stop offset=".6" stop-color="#070d0a"/><stop offset="1" stop-color="#101813"/></radialGradient>
+ <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#99d2b6" stop-opacity="0"/><stop offset=".28" stop-color="#99d2b6" stop-opacity=".1"/><stop offset=".54" stop-color="#c0ffe0" stop-opacity=".42"/><stop offset=".63" stop-color="#95bba4" stop-opacity=".19"/><stop offset=".8" stop-color="#accfbc" stop-opacity=".22"/><stop offset="1" stop-color="#c1f6d9" stop-opacity="0"/></linearGradient>
+ <clipPath id="vinyl"><circle r="201"/></clipPath>
+ <linearGradient id="label" x1=".1" x2=".8" y2="1"><stop stop-color="#abff9c"/><stop offset=".58" stop-color="#37e875"/><stop offset="1" stop-color="#16b76e"/></linearGradient>
+ <g id="shineSlice"><path d="M0 0L250-117V117Z" fill="url(#shine)"/></g>
+ <g id="lines" stroke="#000" stroke-width="1.5"><path d="M-36-22v44m6-51v58m6-62v66m6-69v72m6-75v78m6-79v80M0-40v80m6-80v80m6-79v78m6-75v72m6-69v66m6-62v58m6-51v44"/></g>
+</defs>
+<g transform="translate(269 240)">
+ <g fill="none" stroke="#9cffc4" stroke-width="1" opacity=".23">
+  <circle r="224"/><circle r="237"/><circle r="252"/>
+ </g>
+ <circle cy="12" r="210" fill="#010704" opacity=".45"/>
+ <circle r="211" fill="url(#edge)"/><circle r="209" fill="#030705"/>
+ <circle r="202" fill="url(#disc)" stroke="#415649" stroke-width="1.4"/>
+ <g clip-path="url(#vinyl)" transform="rotate(-38)"><use href="#shineSlice"/><use href="#shineSlice" transform="rotate(180)"/><use href="#shineSlice" transform="rotate(100) scale(1 .55)" opacity=".43"/><use href="#shineSlice" transform="rotate(280) scale(1 .55)" opacity=".43"/></g>
+ <g fill="none" stroke="#000" stroke-opacity=".46" stroke-width="1.35">
+  <circle r="144" stroke-width="110" stroke-dasharray="1 2" opacity=".14"/>
+  <circle r="198"/><circle r="195"/><circle r="192"/><circle r="189"/><circle r="186"/><circle r="183"/><circle r="180"/><circle r="177"/><circle r="174"/><circle r="171"/><circle r="166" stroke-width="4"/><circle r="161"/><circle r="158"/><circle r="155"/><circle r="152"/><circle r="149"/><circle r="146"/><circle r="143"/><circle r="140"/><circle r="137"/><circle r="134"/><circle r="129" stroke-width="4"/><circle r="124"/><circle r="121"/><circle r="118"/><circle r="115"/><circle r="112"/><circle r="109"/><circle r="106"/><circle r="103"/><circle r="100"/><circle r="97"/><circle r="94"/><circle r="91"/>
+ </g>
+ <g fill="none" stroke="#e0ffec" stroke-opacity=".15" stroke-width=".75"><circle r="202"/><circle r="168"/><circle r="131"/><circle r="94"/><circle r="82"/></g>
+ <circle r="77" fill="url(#label)"/>
+ <g transform="rotate(32)"><circle r="71" fill="none" stroke="#0a311d" opacity=".47"/>
+ <use href="#lines" transform="translate(-13)"/><use href="#lines" transform="translate(13) rotate(45)"/>
+ <g font-family="Arial,sans-serif" fill="#042c14" font-size="7.2" font-weight="bold" text-anchor="middle" letter-spacing="2"><text y="-53">DUAL SYNC</text><text y="59">SIDE A</text></g></g>
+ <circle r="11.5" fill="#41e478"/><circle r="6.3" fill="#071a0c" stroke="#acf9ab"/>
+</g>
+</svg>

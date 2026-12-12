@@ -1,0 +1,28 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run automated checks
+        run: dotnet run --project tests/DualSync.Tests -c Release
+      - name: Publish Windows x64
+        run: ./scripts/publish.ps1
+      - name: Check portable app launches
+        run: ./scripts/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DualSync-Spotify-win-x64
+          path: publish/DualSync.exe
+          if-no-files-found: error

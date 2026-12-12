@@ -14,7 +14,7 @@ try {
     $headers = @{ 'X-DualSync' = $Matches[1] }
     $data = Invoke-RestMethod "$base/api/state" -Headers $headers
     if ($data.room.role -ne 'idle') { throw 'Expected a new session to be idle.' }
-    foreach ($path in @('styles.css','app.js','mark.svg','vinyl.svg','spotify.svg')) {
+    foreach ($path in @('styles.css','app.js','library.css','catalog.js','library.js','mark.svg','vinyl.svg','spotify.svg')) {
         if ((Invoke-WebRequest "$base/$path" -UseBasicParsing).StatusCode -ne 200) { throw "Missing $path" }
     }
     Write-Output 'Windows startup, UI assets and local state passed.'

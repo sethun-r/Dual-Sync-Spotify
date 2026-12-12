@@ -33,7 +33,7 @@ var lastUi = Time.Now;
 var started = Time.Now;
 var assets = new Dictionary<string, (byte[] bytes, string type)>();
 foreach (var (file, type) in new[] { ("index.html", "text/html; charset=utf-8"), ("styles.css", "text/css"),
-    ("app.js", "text/javascript"), ("spotify.svg", "image/svg+xml"), ("mark.svg", "image/svg+xml"), ("vinyl.svg", "image/svg+xml") })
+    ("app.js", "text/javascript"), ("library.js", "text/javascript"), ("catalog.js", "text/javascript"), ("library.css", "text/css"), ("spotify.svg", "image/svg+xml"), ("mark.svg", "image/svg+xml"), ("vinyl.svg", "image/svg+xml") })
 {
     using var input = Assembly.GetExecutingAssembly().GetManifestResourceStream("DualSync.Web." + file)
         ?? throw new Exception("Missing embedded UI file: " + file);
@@ -86,6 +86,9 @@ app.MapGet("/api/state", () =>
     return Results.Json(new
     {
         signedIn = auth.Connected,
+        session = auth.Session,
+        readPlaylists = auth.CanReadPlaylists,
+        editPlaylists = auth.CanEditPrivate,
         clientId = auth.ClientId,
         callback,
         room = engine.Room.View(),
@@ -101,7 +104,11 @@ app.MapGet("/api/state", () =>
     });
 });
 app.MapGet("/api/wifi", () => Link.All().Select(x => new { x.Name, x.Ip }));
-app.MapPost("/api/connect", (Input i) => new { url = auth.Begin(i.Text.Trim()) });
+app.MapPost("/api/connect", (Input i) =>
+{
+    if (engine.Room.Role != "idle") throw new InvalidOperationException("Leave the room before reconnecting Spotify.");
+    return new { url = auth.Begin(i.Text.Trim(), i.Playlists) };
+});
 app.MapPost("/api/disconnect", async () =>
 {
     engine.Reset(); music.Clear(); await auth.Logout();
@@ -115,7 +122,16 @@ app.MapPost("/api/player", (Input i) =>
     engine.Reset();
     return Results.Ok();
 });
-app.MapPost("/api/search", (Input i, CancellationToken ct) => music.Search(i.Text.Trim(), ct));
+app.MapGet("/api/pin-key", async (CancellationToken ct) => new { key = await music.PinKey(ct) });
+app.MapPost("/api/search", (Input i, CancellationToken ct) => music.Songs(i.Text.Trim(), i.Offset, ct));
+app.MapPost("/api/playlists", (Input i, CancellationToken ct) => music.Playlists(i.Text.Trim(), i.Offset, ct));
+app.MapPost("/api/playlist-tracks", (Input i, CancellationToken ct) => music.PlaylistTracks(i.Id, i.Offset, ct));
+app.MapPost("/api/create-playlist", (Input i, CancellationToken ct) => music.CreatePlaylist(i.Text, ct));
+app.MapPost("/api/add-track", async (Input i, CancellationToken ct) =>
+{
+    await music.AddTrack(i.Id, i.Text, ct);
+    return Results.Ok();
+});
 app.MapPost("/api/find", (Input i, CancellationToken ct) => Room.Find(Wifi(i.Ip), ct));
 app.MapPost("/api/room", (Input i) =>
 {
@@ -177,4 +193,4 @@ static void Open(string url)
     }
     Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 }
-record Input(string Text = "", string Id = "", int Position = 0, string Ip = "", string Host = "", string Code = "");
+record Input(string Text = "", string Id = "", int Position = 0, string Ip = "", string Host = "", string Code = "", int Offset = 0, bool Playlists = false);

@@ -8,6 +8,9 @@
     <title>Dual Sync</title>
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/library.css" />
+    <script src="/catalog.js" defer></script>
+    <script src="/library.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -36,14 +39,23 @@
     <main>
       <header>
         <form id="quick" class="searchbox">
-          <i data-icon="search"></i
+          <button class="bare" type="submit" aria-label="Search"><i data-icon="search"></i></button
           ><input
             id="lookup"
             type="search"
             maxlength="250"
-            placeholder="Search songs or paste a Spotify link"
-            aria-label="Search songs or paste a Spotify link"
+            placeholder="Search songs, playlists or Spotify links"
+            aria-label="Search songs, playlists or Spotify links"
           />
+          <button
+            id="quickPins"
+            class="bare"
+            type="button"
+            title="Open pinned music"
+            aria-label="Open pinned music"
+          >
+            <i data-icon="pin"></i>
+          </button>
         </form>
         <button id="profile" class="spotify">
           <img src="/spotify.svg" alt="" /><span id="identity">Connect Spotify</span>
@@ -102,22 +114,68 @@
           </div>
         </section>
         <section id="search" hidden>
-          <h1>Search</h1>
-          <p id="searchText">Find a song by artist, title or Spotify track link.</p>
+          <div id="searchTabs" role="group" aria-label="Search in">
+            <button data-scope="songs" aria-pressed="true"><i data-icon="note"></i>Songs</button>
+            <button data-scope="playlists" aria-pressed="false">
+              <i data-icon="playlist"></i>Playlists
+            </button>
+            <button data-scope="pins" aria-pressed="false">
+              <i data-icon="pin"></i>Pinned <span id="pinCount">0</span>
+            </button>
+          </div>
+          <div id="collection" hidden>
+            <button class="bare" id="returnToResults"><i data-icon="left"></i>Back to results</button>
+            <div class="collection-head">
+              <div id="listImage"></div>
+              <div class="list-info">
+                <small>PLAYLIST</small>
+                <h1 id="listTitle"></h1>
+                <div class="list-by">
+                  <span id="listOwner"></span
+                  ><a id="spotifyList" target="_blank" rel="noopener">Open in Spotify</a>
+                </div>
+              </div>
+              <div id="listPin"></div>
+            </div>
+          </div>
+          <div id="resultBar">
+            <div id="headingGroup">
+              <h1 id="searchHeading">Search</h1>
+              <button class="bare" id="myLists" hidden>My playlists</button>
+              <button class="outline compact" id="newList" hidden>
+                <i data-icon="plus"></i>New playlist
+              </button>
+              <button class="primary compact" id="playList" hidden>
+                <i data-icon="play"></i>Play all
+              </button>
+              <button class="outline compact" id="queueList" hidden>
+                <i data-icon="queue"></i>Queue all
+              </button>
+            </div>
+            <div class="sortTools" id="sortTools">
+              <label for="sortBy"><i data-icon="sort"></i>Sort by</label>
+              <select id="sortBy" aria-label="Sort by"></select>
+              <button id="direction" class="bare" title="Reverse order" aria-label="Reverse order">
+                <i data-icon="arrow"></i>
+              </button>
+            </div>
+          </div>
+          <p id="searchText" role="status" aria-live="polite"></p>
           <div class="tracks" id="results"></div>
           <div id="emptySearch" class="empty">
-            <i data-icon="search"></i><b>Find your first song</b
-            ><button class="primary" id="focus">Search Spotify</button>
+            <div id="emptyIcon"><i data-icon="search"></i></div>
+            <b id="emptyTitle">Find your first song</b>
+            <button class="primary" id="focus">Search Spotify</button>
           </div>
+          <button id="moreResults" class="outline compact" hidden>Load more</button>
         </section>
         <section id="queue" hidden>
           <div class="caption">
             <h1>Play queue</h1>
             <button id="clear" class="outline compact">Clear queue</button>
           </div>
-          <p>
-            Choose the next song with the skip button. This queue stays on the host until the window
-            closes.
+          <p id="queueHint">
+            Use Next to play a queued song. The queue clears when you close this window.
           </p>
           <div class="tracks" id="queueRows"></div>
           <div id="emptyQueue" class="empty">
@@ -164,9 +222,24 @@
                 placeholder="32 characters from your app settings"
               />
               <small>Keep your client secret private. Dual Sync only needs the public ID.</small>
+              <label class="checkLine"
+                ><input type="checkbox" id="includeLists" /> Include playlist access</label
+              >
+              <small
+                >Optional. Browse your playlists, create private ones and add songs to private playlists
+                you own.</small
+              >
               <button class="primary" type="submit">Connect Spotify</button>
             </form>
             <div id="signed" hidden>
+              <div id="upgradeBox" hidden>
+                <b>Playlist access</b>
+                <p>
+                  Allow Dual Sync to read your playlists, create private ones and add songs when you
+                  choose. Leave your room before reconnecting.
+                </p>
+                <button id="enableLists" class="outline compact">Enable playlists</button>
+              </div>
               <p>Open Spotify on this laptop. Play a song briefly if your computer is missing.</p>
               <label for="players">Play on this computer</label>
               <div class="actions">
@@ -178,8 +251,8 @@
                 ><button class="bare" id="disconnect">Disconnect Spotify</button>
               </div>
               <small
-                >Leaving a room keeps Spotify playing. Disconnecting clears the saved sign-in on this
-                PC.</small
+                >Leaving a room keeps Spotify playing. Disconnecting clears the saved sign-in and pins on
+                this PC.</small
               >
             </div>
           </article>
@@ -208,9 +281,11 @@
           <details>
             <summary>Privacy and permissions</summary>
             <p>
-              Dual Sync reads and controls playback for the computer you choose. Spotify sign-in stays on
-              this PC. Members of your room share device names, timing and track IDs. Use a trusted
-              private Wi-Fi network and share the room code only with people you trust.
+              Dual Sync reads and controls playback for the computer you choose. Pins are saved in this
+              browser for your account and cleared here on disconnect. Optional playlist access lets you
+              browse, create private playlists and add tracks on Spotify. Spotify sign-in stays on this
+              PC. Members of your room share device names, timing and track IDs. Use a trusted private
+              Wi-Fi network and share the room code only with people you trust.
             </p>
             <p>
               Disconnect above to remove the local sign-in. You can revoke access in
@@ -283,6 +358,28 @@
         <button class="primary" id="confirm">Confirm</button
         ><button class="outline" id="cancel">Cancel</button>
       </div>
+    </dialog>
+    <dialog id="listDialog" aria-labelledby="listDialogTitle">
+      <div class="caption">
+        <h2 id="listDialogTitle">New playlist</h2>
+        <button class="bare close" id="closeLists" aria-label="Close">×</button>
+      </div>
+      <p id="listDialogText"></p>
+      <form id="newListForm">
+        <label for="listName">Private playlist name</label>
+        <input
+          type="text"
+          maxlength="100"
+          id="listName"
+          autocomplete="off"
+          placeholder="My playlist"
+          required
+        />
+        <button type="submit" class="primary" id="createList">Create on Spotify</button>
+      </form>
+      <div id="listChooser"></div>
+      <button id="nextLists" class="outline compact" hidden>Load more playlists</button>
+      <p id="listError" role="alert"></p>
     </dialog>
     <div id="toast" role="status" hidden></div>
   </body>

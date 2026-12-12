@@ -109,9 +109,9 @@ foreach (var action in new[] { "pause", "resume", "seek" })
 }
 var item = JsonSerializer.Serialize(new { id, name = "Test", artists = new[] { new { name = "Test artist" } }, album = new { images = Array.Empty<string>() }, duration_ms = 8000 });
 transport.Reply("{\"tracks\":{\"items\":[" + item + ",null]}}");
-Check((await player.Search("Hello & hi", ct)).Single().Id == id && transport.Url!.Contains("%26"), "Escaped track search");
+Check((await player.Songs("Hello & hi", 0, ct)).Items.Single().Id == id && transport.Url!.Contains("%26"), "Escaped track search");
 transport.Reply(item);
-Check((await player.Search("spotify:track:" + id, ct)).Single().Title == "Test", "Track link lookup");
+Check((await player.Songs("spotify:track:" + id, 0, ct)).Items.Single().Title == "Test", "Track link lookup");
 transport.Reply("{\"device\":{\"id\":\"abcd\"},\"progress_ms\":125,\"is_playing\":true,\"item\":" + item + "}");
 Check((await player.Current(ct))?.Position == 125, "Playback state");
 transport.Reply("""{"device":{"id":"other"}}""");
@@ -119,13 +119,73 @@ Check(await player.Current(ct) == null, "Ignore unrelated devices");
 transport.Reply("", 401);
 transport.Reply("""{"access_token":"refreshed","expires_in":3600}""");
 transport.Reply(item);
-await player.Search("spotify:track:" + id, ct);
+await player.Songs("spotify:track:" + id, 0, ct);
 Check(transport.Bearer == "refreshed", "Refresh once on 401");
+// Exercise the playlist API using the same authenticated HTTP stub.
+const string listId = "0123456789abcdefghijkl";
+var privateList = new { id = listId, name = "Night", owner = new { id = "owner", display_name = "DJ" }, @public = false, items = new { total = 12 } };
+var otherList = privateList with { owner = new { id = "other", display_name = "Guest" } };
+var publicList = privateList with { @public = true };
+Check(!parameters["scope"].ToString().Contains("playlist") && !auth.CanReadPlaylists && !auth.CanEditPrivate, "Playlist access is opt-in");
+await Reject(() => player.Playlists("", 0, ct), "Playlist library requires permission");
+await Reject(() => player.CreatePlaylist("Test", ct), "Playlist creation requires permission");
+await Reject(() => player.AddTrack(listId, id, ct), "Playlist additions require permission");
+transport.Reply("""{"id":"first"}""");
+var firstAccount = await player.PinKey(ct);
+Check(firstAccount.Length == 64 && firstAccount == await player.PinKey(ct), "Stable opaque local pin namespace");
+transport.Reply(JsonSerializer.Serialize(new { playlists = new { items = new object?[] { null, privateList }, total = 7, next = "https://example.org/invalid" } }));
+var found = await player.Playlists("Rock & Roll", 2, ct);
+Check(found is { Next: 4, Total: 7, Skipped: 1 } && found.Items.Single() is { Title: "Night", Owner: "DJ", Count: 12, Editable: false }
+      && transport.Url!.Contains("type=playlist&limit=10&offset=2") && transport.Url.Contains("%26"), "Playlist search and raw result pagination");
+foreach (var link in new[] { "spotify:playlist:" + listId, "https://open.spotify.com/intl-en/playlist/" + listId + "?si=1" })
+{
+    transport.Reply(JsonSerializer.Serialize(privateList));
+    Check((await player.Playlists(link, 0, ct)).Items.Single().Id == listId && transport.Url!.Contains("playlists/" + listId + "?"), "Playlist link lookup");
+}
+await Reject(() => player.Songs("hi", -1, ct), "Invalid search offset rejected");
+await Reject(() => player.PlaylistTracks("../me", 0, ct), "Invalid playlist ID rejected");
+var oldSession = auth.Session;
+var upgrade = QueryHelpers.ParseQuery(new Uri(auth.Begin(auth.ClientId, true)).Query);
+Check(upgrade["scope"].ToString().Contains("playlist-read-private") && upgrade["scope"].ToString().Contains("playlist-modify-private")
+      && !upgrade["scope"].ToString().Contains("playlist-modify-public"), "Upgrade requests only private writes");
+transport.Reply("""{"access_token":"new","refresh_token":"mock","scope":"playlist-read-private playlist-modify-private playlist-read-collaborative","expires_in":3600}""");
+await auth.Complete(upgrade["state"].ToString(), "mock");
+Check(auth.CanReadPlaylists && auth.CanEditPrivate && auth.Session != oldSession, "Playlist permissions follow the approved scopes");
+transport.Reply("""{"id":"owner","account_id":"account-20"}""");
+Check(await player.PinKey(ct) != firstAccount, "Account switch uses a different pin namespace");
+transport.Reply(JsonSerializer.Serialize(new { items = new[] { privateList, publicList, otherList } }));
+var saved = await player.Playlists("", 50, ct);
+Check(saved.Items.Select(l => l.Editable).SequenceEqual(new[] { true, false, false }) && transport.Url!.EndsWith("me/playlists?limit=50&offset=50"), "Only own private playlists are writable");
+var track = new { id, name = "Song", artists = new[] { new { name = "A" } }, album = new { name = "Album" }, duration_ms = 123000, is_playable = true };
+var entries = new object?[] { null, new { item = track, added_at = "2026-07-14T12:00:00Z" }, new { track },
+    new { item = (object?)null }, new { item = track with { is_playable = false } }, new { item = new { type = "episode" } } };
+transport.Reply(JsonSerializer.Serialize(new { items = entries, next = "next", total = 19 }));
+var page = await player.PlaylistTracks(listId, 2, ct);
+Check(page is { Next: 8, Skipped: 4 } && page.Items.Length == 2 && page.Items[0].AddedAt?.Day == 14
+      && page.Items[1].Album == "Album" && transport.Url!.Contains($"/playlists/{listId}/items?"), "Playlist items, legacy tracks, unavailable songs and added dates");
+transport.Reply("", 403);
+await Reject(() => player.PlaylistTracks(listId, 0, ct), "Inaccessible playlist handled");
+await Reject(() => player.CreatePlaylist("  ", ct), "Blank playlist rejected");
+transport.Reply(JsonSerializer.Serialize(privateList), 201);
+var created = await player.CreatePlaylist("  Night  ", ct);
+Check(created.Editable && transport.Method == HttpMethod.Post && transport.Url!.EndsWith("/me/playlists")
+      && transport.Body == """{"name":"Night","public":false}""", "Create a private Spotify playlist");
+foreach (var denied in new[] { otherList, publicList })
+{
+    transport.Reply(JsonSerializer.Serialize(denied));
+    await Reject(() => player.AddTrack(listId, id, ct), "Verify playlist visibility and owner before writing");
+}
+transport.Reply(JsonSerializer.Serialize(privateList));
+transport.Reply("""{"snapshot_id":"new-snapshot"}""", 201);
+await player.AddTrack(listId, id, ct);
+Check(transport.Method == HttpMethod.Post && transport.Url!.EndsWith($"/playlists/{listId}/items")
+      && transport.Body == "{\"uris\":[\"spotify:track:" + id + "\"]}", "Add one song to the selected private playlist");
+
 transport.Reply("", 429);
 await Reject(() => player.Current(ct), "Rate limit surfaced");
 await Reject(() => player.Current(ct), "Rate-limit cooldown blocks additional calls");
 await auth.Logout();
-Check(!player.Available, "Disconnect revokes local access");
+Check(!player.Available && !auth.CanReadPlaylists && !auth.CanEditPrivate, "Disconnect revokes local access");
 
 // Two independent guest transports on loopback, no Wi-Fi adapter required.
 var loop = new Link("loop", "127.0.0.1", "255.0.0.0");
@@ -185,11 +245,13 @@ sealed class Fake : IPlayer
 sealed class Stub : HttpMessageHandler
 {
     readonly Queue<(int Code, string Body)> responses = new();
+    public HttpMethod? Method;
     public string? Url, Body, Bearer;
     public void Reply(string body, int code = 200) => responses.Enqueue((code, body));
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
     {
         (int code, string body) = responses.Dequeue();
+        Method = req.Method;
         Url = req.RequestUri!.AbsoluteUri; Bearer = req.Headers.Authorization?.Parameter;
         Body = req.Content == null ? null : await req.Content.ReadAsStringAsync(token);
         return new HttpResponseMessage((HttpStatusCode)code) { Content = new StringContent(body) };

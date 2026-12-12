@@ -1,0 +1,432 @@
+#quick {
+  min-width: 0;
+}
+#quick button {
+  flex: none;
+}
+#quickPins {
+  padding-left: 13px;
+  border-left: 1px solid #ffffff40;
+}
+#quickPins:hover,
+#quickPins.active,
+.pinButton[aria-pressed="true"],
+.row .pinButton[aria-pressed="true"] {
+  color: var(--green);
+}
+.pinButton[aria-pressed="true"] svg,
+#quickPins.active svg {
+  fill: currentColor;
+}
+#searchTabs,
+#resultBar,
+#headingGroup,
+.sortTools,
+.sortTools label,
+.collection-head,
+.list-by,
+.checkLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#searchTabs {
+  margin: 5px 0 24px;
+  gap: 8px;
+}
+#searchTabs button {
+  background: #2a2a2a;
+  padding: 9px 16px;
+  border-radius: 22px;
+  font-size: 14px;
+  line-height: 18px;
+  gap: 8px;
+}
+#searchTabs button:hover {
+  background: #3b3b3b;
+}
+#searchTabs button[aria-pressed="true"] {
+  color: #101010;
+  background: white;
+}
+#searchTabs svg,
+.sortTools svg,
+#returnToResults svg {
+  width: 17px;
+  height: 17px;
+}
+#pinCount {
+  font-size: 12px;
+  line-height: 17px;
+  background: #ffffff16;
+  padding: 0 5px;
+  border-radius: 9px;
+}
+[aria-pressed="true"] #pinCount {
+  background: #1112;
+}
+#resultBar,
+#headingGroup,
+.list-by {
+  flex-wrap: wrap;
+}
+#resultBar {
+  justify-content: space-between;
+  gap: 14px;
+}
+#headingGroup h1 {
+  font-size: 30px;
+  margin-right: 10px;
+  letter-spacing: -1.1px;
+}
+#myLists {
+  color: var(--green);
+  margin-right: 8px;
+}
+#resultBar .compact {
+  min-height: 36px;
+  font-size: 13px;
+  gap: 7px;
+  padding: 0 14px;
+}
+#resultBar .compact svg {
+  width: 17px;
+}
+.sortTools {
+  gap: 7px;
+}
+.sortTools label {
+  font-size: 13px;
+  margin: 0;
+  color: var(--muted);
+  gap: 6px;
+}
+#sortBy {
+  width: auto;
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 9px;
+  background: #252525;
+  border-color: #454545;
+  border-radius: 18px;
+  cursor: pointer;
+}
+#direction,
+.pinButton,
+.row button:not(.openList),
+.spotifyLink {
+  padding: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+#direction:hover,
+.row button:not(.openList):hover,
+.spotifyLink:hover,
+#listPin button:hover {
+  background: #ffffff15;
+}
+#direction.reverse svg {
+  transform: rotate(180deg);
+}
+#searchText {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#results {
+  margin-top: 16px;
+}
+#results:not(:empty) {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+#moreResults {
+  display: flex;
+  margin: 22px auto 0;
+}
+#emptySearch {
+  text-align: center;
+}
+#emptySearch b {
+  letter-spacing: -0.65px;
+}
+#emptyIcon {
+  background: #222;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+}
+#emptyIcon svg {
+  color: #aaa;
+  width: 36px;
+  height: 36px;
+}
+.row {
+  padding: 9px 12px;
+  gap: 10px;
+}
+.row .cover,
+.row .placeholder,
+.local .cover {
+  border-radius: 5px;
+}
+.row .album {
+  width: 25%;
+  font-size: 13px;
+  color: #bbb;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.row .album small {
+  font-size: 12px;
+  margin-top: 2px;
+  color: #939393;
+}
+.row time {
+  width: 45px;
+  text-align: right;
+  margin-right: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.row button svg,
+.spotifyLink img {
+  width: 19px;
+  height: 19px;
+}
+.row .playSong {
+  color: var(--green);
+}
+.row button.playSong:not(:disabled):hover {
+  background: var(--green);
+  color: #101010;
+}
+.row .openList {
+  justify-content: flex-start;
+  padding: 0;
+  text-align: left;
+  font-weight: 400;
+  color: white;
+}
+.row .openList:hover {
+  color: white;
+}
+.openList:hover b,
+#spotifyList:hover {
+  text-decoration: underline;
+}
+#returnToResults {
+  font-size: 13px;
+  margin-bottom: 14px;
+  gap: 6px;
+}
+.collection-head {
+  gap: 21px;
+  padding: 22px 26px;
+  border-radius: 14px;
+  margin: 0 0 19px;
+  background: linear-gradient(106deg, #204f3a, #15211d 72%, #17201c);
+}
+#listImage .cover,
+#listImage .placeholder {
+  width: 108px;
+  height: 108px;
+  box-shadow: 0 7px 20px #0004;
+  border-radius: 6px;
+}
+#listImage .placeholder {
+  background: #ffffff19;
+  color: #bfffd4;
+}
+#listImage svg {
+  width: 43px;
+  height: 43px;
+}
+.list-info {
+  flex: 1;
+  min-width: 0;
+}
+.list-info small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: #b4dfc7;
+}
+#listTitle {
+  margin: 5px 0 8px;
+  font-size: clamp(25px, 3.3vw, 48px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.list-by {
+  color: #dbdbdb;
+  font-size: 13px;
+  gap: 4px 14px;
+}
+#listOwner {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#spotifyList {
+  font-weight: 650;
+  color: var(--green);
+}
+#listPin button {
+  padding: 11px;
+  background: #0003;
+}
+.checkLine {
+  gap: 8px;
+  cursor: pointer;
+}
+.checkLine input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+}
+#upgradeBox {
+  padding: 18px 0;
+  margin-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+#upgradeBox button,
+#nextLists,
+#createList {
+  margin-top: 14px;
+}
+#listDialogText,
+#listError {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+#listChooser {
+  display: grid;
+  gap: 3px;
+  margin-top: 20px;
+  max-height: 29vh;
+  overflow: auto;
+}
+#listChooser:empty,
+#listError:empty {
+  display: none;
+}
+#listChooser .local {
+  padding: 8px;
+  border-radius: 7px;
+  justify-content: flex-start;
+  font-weight: 400;
+}
+#listChooser .local:hover {
+  background: #303030;
+}
+#listChooser .local .cut {
+  flex: 1;
+}
+#listChooser .local > i {
+  color: var(--green);
+}
+#listChooser .cover,
+#listChooser .placeholder {
+  width: 40px;
+  height: 40px;
+}
+@media (max-width: 900px) {
+  .row .album {
+    display: none;
+  }
+  .row {
+    padding: 8px 4px;
+    gap: 6px;
+  }
+  .sortTools label {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 660px) {
+  #searchTabs button {
+    font-size: 13px;
+    padding: 8px 12px;
+    gap: 5px;
+  }
+  #searchTabs {
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  #headingGroup h1 {
+    font-size: 26px;
+    margin-right: 0;
+  }
+  .collection-head {
+    padding: 14px;
+    gap: 12px;
+  }
+  #listImage .cover,
+  #listImage .placeholder {
+    width: 68px;
+    height: 68px;
+  }
+  #listTitle {
+    font-size: 23px;
+    letter-spacing: -0.6px;
+  }
+  #listPin button {
+    padding: 7px;
+  }
+  .row {
+    padding: 9px 0;
+    gap: 0;
+  }
+  .row .local {
+    gap: 9px;
+  }
+  .row button:not(.openList),
+  .spotifyLink {
+    padding: 7px;
+  }
+  .row .cover,
+  .row .placeholder {
+    width: 38px;
+    height: 38px;
+  }
+  .row button svg {
+    width: 18px;
+    height: 18px;
+  }
+  #listDialog {
+    padding: 18px;
+  }
+}
+@media (max-width: 430px) {
+  #searchTabs button {
+    padding: 8px 11px;
+  }
+  #searchTabs button i {
+    display: none;
+  }
+  #quick {
+    gap: 7px;
+    padding: 0 11px;
+  }
+  #quickPins {
+    padding-left: 8px;
+  }
+  .row button:not(.openList) {
+    padding: 6px;
+  }
+  .row .local {
+    gap: 7px;
+  }
+  .row small {
+    font-size: 12px;
+  }
+  #listImage .cover,
+  #listImage .placeholder {
+    width: 57px;
+    height: 57px;
+  }
+}

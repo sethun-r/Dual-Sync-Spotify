@@ -10,7 +10,13 @@ namespace DualSync.Music;
 sealed class Authorization(HttpClient http, string callback, string? folder = null)
 {
     record Pending(string Client, string State, string Verifier, DateTimeOffset Until);
-    record Saved(string Client, string Refresh);
+    record Saved(string Client, string Refresh, string Scopes = "");
+    const string PlaybackScopes = "user-read-playback-state user-modify-playback-state";
+    const string PlaylistScopes = "playlist-read-private playlist-read-collaborative playlist-modify-private";
+    string scopes = "";
+    public bool CanReadPlaylists => Connected && scopes.Split(' ').Contains("playlist-read-private");
+    public bool CanEditPrivate => Connected && scopes.Split(' ').Contains("playlist-modify-private");
+    public Guid Session { get; private set; } = Guid.NewGuid();
     readonly SemaphoreSlim gate = new(1, 1);
     readonly object sync = new();
     Pending? pending;
@@ -35,6 +41,7 @@ sealed class Authorization(HttpClient http, string callback, string? folder = nu
             var saved = JsonSerializer.Deserialize<Saved>(protector.Unprotect(File.ReadAllText(PathName)))!;
             ClientId = saved.Client;
             refresh = saved.Refresh;
+            scopes = saved.Scopes ?? "";
         }
         catch (Exception) { Warning = "Could not restore sign-in. Connect Spotify again."; }
     }
@@ -43,7 +50,7 @@ sealed class Authorization(HttpClient http, string callback, string? folder = nu
         if (protector == null || refresh == null) return;
         try
         {
-            var value = protector.Protect(JsonSerializer.Serialize(new Saved(ClientId, refresh)));
+            var value = protector.Protect(JsonSerializer.Serialize(new Saved(ClientId, refresh, scopes)));
             File.WriteAllText(PathName + ".tmp", value);
             File.Move(PathName + ".tmp", PathName, true);
         }
@@ -56,6 +63,8 @@ sealed class Authorization(HttpClient http, string callback, string? folder = nu
         {
             lock (sync) pending = null;
             access = refresh = null;
+            scopes = "";
+            Session = Guid.NewGuid();
             expires = default;
             Warning = null;
             if (folder != null && OperatingSystem.IsWindows())
@@ -68,7 +77,7 @@ sealed class Authorization(HttpClient http, string callback, string? folder = nu
     }
 
     static string RandomText() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(48));
-    public string Begin(string client)
+    public string Begin(string client, bool playlists = false)
     {
         if (!Regex.IsMatch(client, @"\A[0-9a-fA-F]{32}\z"))
             throw new InvalidOperationException("Enter the 32-character Client ID from your Spotify developer app.");
@@ -83,7 +92,7 @@ sealed class Authorization(HttpClient http, string callback, string? folder = nu
             ["state"] = p.State,
             ["code_challenge_method"] = "S256",
             ["code_challenge"] = challenge,
-            ["scope"] = "user-read-playback-state user-modify-playback-state",
+            ["scope"] = playlists ? PlaybackScopes + " " + PlaylistScopes : PlaybackScopes,
             ["show_dialog"] = "true"
         });
     }
@@ -147,6 +156,12 @@ sealed class Authorization(HttpClient http, string callback, string? folder = nu
         }
         using var doc = JsonDocument.Parse(await result.Content.ReadAsByteArrayAsync(token));
         var root = doc.RootElement;
+        if (form["grant_type"] == "authorization_code")
+        {
+            scopes = "";
+            Session = Guid.NewGuid();
+        }
+        if (root.TryGetProperty("scope", out var granted)) scopes = granted.GetString() ?? "";
         access = root.GetProperty("access_token").GetString();
         if (root.TryGetProperty("refresh_token", out var next)) refresh = next.GetString();
         else if (form["grant_type"] != "refresh_token") refresh = null;

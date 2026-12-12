@@ -1,6 +1,13 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const paths = {
+  pin: "M15 3l6 6-3 1-5 5-1 5-8-8 5-1 5-5zM8 16l-5 5",
+  playlist: "M3 5h16M3 10h9M3 15h6M17 17V9l4 1M17 17c0 4-6 5-6 1s6-5 6-1",
+  listPlus: "M3 5h15M3 10h10M3 15h6M17 12v9m-4.5-4.5h9",
+  left: "M14 5l-7 7 7 7",
+  right: "M10 5l7 7-7 7",
+  sort: "M3 5h18M3 12h12M3 19h6",
+  arrow: "M12 20V4M5 11l7-7 7 7",
   radio:
     "M12 14a2 2 0 1 0 0-4 2 2 0 1 0 0 4M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
@@ -76,7 +83,8 @@ function navigate() {
     .querySelectorAll("[data-page]")
     .forEach((a) => a.classList.toggle("on", a.dataset.page === page));
   document.querySelector("main").scrollTop = 0;
-  if (page === "search" && !results.length) $("lookup").focus();
+  if (page === "search" && library.mode === "songs" && !library.detail && !library.rows.length)
+    $("lookup").focus();
 }
 const key = document.querySelector("meta[name=key]").content;
 let state,
@@ -84,7 +92,8 @@ let state,
   seeking = false,
   historyTracks = [],
   queue = [],
-  results = [],
+  sequence = null,
+  lastRole,
   toastTimer,
   wifi = [],
   confirmAction;
@@ -114,8 +123,9 @@ function guard(fn) {
     }
   };
 }
-async function api(endpoint, body) {
+async function api(endpoint, body, signal) {
   const options = {
+    signal,
     method: body === undefined ? "GET" : "POST",
     headers: { "X-DualSync": key },
     cache: "no-store",
@@ -186,6 +196,7 @@ function songLink(t) {
   if (t.cover && t.cover.startsWith("https://i.scdn.co/image/")) {
     const art = make("img", "cover");
     art.alt = "";
+    art.loading = "lazy";
     art.src = t.cover;
     link.append(art);
   } else {
@@ -201,6 +212,13 @@ function render(s) {
     host = r.role === "host",
     idle = r.role === "idle",
     guest = r.role === "guest";
+  library.account(s);
+  if (r.role !== lastRole) {
+    lastRole = r.role;
+    if (!host) sequence = null;
+    library.draw();
+    renderQueue();
+  }
   label("machine", s.computer);
   label("identity", s.selected?.name || (s.signedIn ? "Select player" : "Connect Spotify"));
   label("connection", s.signedIn ? "Connected" : "Disconnected");
@@ -304,7 +322,7 @@ function render(s) {
     $("play").replaceChildren(icon(kind));
     $("play").title = s.running ? "Pause" : "Play";
     $("play").setAttribute("aria-label", $("play").title);
-    renderTracks();
+    renderQueue();
   }
   $("seek").disabled = !host || !s.current;
   $("resync").disabled = !host || !r.peers.length || !s.current || !r.ready;
@@ -323,46 +341,76 @@ function progress() {
   $("seek").value = position;
   $("seek").style.setProperty("--pos", (100 * position) / Number($("seek").max) + "%");
   label("elapsed", time(position));
+  advance(position);
 }
-function renderTracks() {
+function renderQueue() {
   $("qCount").textContent = queue.length || "";
   show("emptyQueue", !queue.length);
-  show("emptySearch", !results.length);
   show("clear", !!queue.length);
-  for (const [target, items] of [
-    ["results", results],
-    ["queueRows", queue],
-  ]) {
-    const container = $(target);
-    container.replaceChildren();
-    items.forEach((t, index) => {
-      const row = make("div", "row");
-      row.append(songLink(t), make("time", "", time(t.duration)));
-      if (target === "results")
-        row.append(
-          button("Add to queue", "plus", () => {
-            queue.push(t);
-            renderTracks();
-            notify("Added to queue");
-          }),
-        );
-      else
-        row.append(
-          button("Remove", "remove", () => {
-            queue.splice(index, 1);
-            renderTracks();
-          }),
-        );
-      const b = button("Play " + t.title, "play", async () => {
-        await playTrack(t, true, target === "queueRows" ? index : -1);
-      });
-      b.disabled = state?.room.role === "guest";
-      row.append(b);
-      container.append(row);
-    });
-  }
+  if (!sequence?.songs.has(queue[0])) sequence = null;
+  label(
+    "queueHint",
+    sequence
+      ? "Play all is on. Keep this window open to advance through the selected songs."
+      : "Use Next to play a queued song. The queue clears when you close this window.",
+  );
+  $("queueRows").replaceChildren(...queue.map((item, index) => library.songRow(item, index, true)));
   $("next").disabled = !queue.length || state?.room.role !== "host";
   $("back").disabled = state?.room.role !== "host" || (!historyTracks.length && !state?.current);
+}
+
+// Only advance the songs selected by Play all. Separate queue entries (including
+// duplicate track IDs) keep their manual behavior even if the list is edited.
+async function playCollection(songs) {
+  if (!songs.length || playerRequired()) return;
+  if (state.room.role === "idle") {
+    confirmBox(
+      "Start a room?",
+      "Start a Wi-Fi room and play " + songs.length + " songs in the order shown.",
+      "Start and play",
+      async () => {
+        await start();
+        await playCollection(songs);
+      },
+    );
+    return;
+  }
+  const [first, ...rest] = songs;
+  if (!(await playTrack(first))) return;
+  const entries = rest.map((song) => ({ ...song }));
+  queue = entries.concat(queue);
+  sequence = { id: first.id, songs: new Set(entries), observed: false, started: performance.now() };
+  renderQueue();
+  notify("Playing " + songs.length + (songs.length === 1 ? " song." : " songs in the order shown."));
+}
+
+function advance(position) {
+  if (
+    !sequence ||
+    busy ||
+    state.room.role !== "host" ||
+    !state.room.ready ||
+    state.pending ||
+    !queue.length
+  )
+    return;
+  const lostTrack =
+    state.current?.id !== sequence.id &&
+    (sequence.observed || performance.now() - sequence.started > 15000);
+  if (state.problem || lostTrack) {
+    sequence = null;
+    renderQueue();
+    return;
+  }
+  if (state.current?.id !== sequence.id || !state.running) return;
+  sequence.observed = true;
+  if (position < state.current.duration - state.room.delay || performance.now() - lastTick > 15000)
+    return;
+  playTrack(queue[0], true, 0).catch((e) => {
+    sequence = null;
+    renderQueue();
+    notify(e.message);
+  });
 }
 async function command(text, id = state.current?.id, position = 0) {
   if (busy) throw Error("A playback command is already scheduled.");
@@ -394,9 +442,15 @@ async function playTrack(t, remember = true, removeIndex = -1) {
   }
   const old = state.current;
   await command("play", t.id);
+  if (removeIndex >= 0 && sequence?.songs.has(t)) {
+    sequence.id = t.id;
+    sequence.observed = false;
+    sequence.started = performance.now();
+    sequence.songs.delete(t);
+  } else sequence = null;
   if (removeIndex >= 0 && queue[removeIndex] === t) queue.splice(removeIndex, 1);
   if (remember && old && old.id !== t.id) historyTracks.push(old);
-  renderTracks();
+  renderQueue();
   return true;
 }
 async function start() {
@@ -497,7 +551,7 @@ $("back").onclick = guard(async () => {
   if (await playTrack(t, false)) {
     historyTracks.pop();
     if (old) queue.unshift(old);
-    renderTracks();
+    renderQueue();
   }
 });
 $("seek").oninput = () => {
@@ -520,39 +574,13 @@ $("profile").onclick = () => go("settings");
 $("pick").onclick = () => go("search");
 $("clear").onclick = () => {
   queue = [];
-  renderTracks();
+  renderQueue();
 };
-$("focus").onclick = () => {
-  if (!state.signedIn) go("settings");
-  else $("lookup").focus();
-};
-$("quick").onsubmit = guard(async () => {
-  const text = $("lookup").value.trim();
-  if (!text) return;
-  if (!state.signedIn) {
-    go("settings");
-    notify("Connect Spotify to search for songs.");
-    return;
-  }
-  go("search");
-  label("searchText", "Searching Spotify…");
-  results = [];
-  renderTracks();
-  show("emptySearch", false);
-  try {
-    results = await api("search", { text });
-    label(
-      "searchText",
-      results.length ? "Songs for “" + text + "”" : "No songs found. Try another search.",
-    );
-  } catch (e) {
-    label("searchText", e.message);
-  } finally {
-    renderTracks();
-  }
-});
 $("login").onsubmit = guard(async () => {
-  const res = await api("connect", { text: $("clientId").value.trim() });
+  const res = await api("connect", {
+    text: $("clientId").value.trim(),
+    playlists: $("includeLists").checked,
+  });
   location.assign(res.url);
 });
 $("refresh").onclick = guard(async () => {
@@ -569,15 +597,15 @@ $("select").onclick = guard(async () => {
 $("disconnect").onclick = () =>
   confirmBox(
     "Disconnect Spotify?",
-    "This leaves the room and removes the saved sign-in from this PC.",
+    "This leaves the room, removes the saved sign-in and clears this account’s pins on this laptop.",
     "Disconnect",
     async () => {
       await api("disconnect", {});
       queue = [];
       historyTracks = [];
-      results = [];
+      library.forget();
       $("lookup").value = "";
-      renderTracks();
+      renderQueue();
       await tick();
     },
   );
@@ -617,6 +645,7 @@ $("dismiss").onclick = guard(async () => {
   b.style.height = height + "px";
   $("wave").append(b);
 });
+const library = new MusicLibrary();
 window.onhashchange = navigate;
 navigate();
 guard(reloadWifi)();

@@ -7,7 +7,7 @@
     <OutputType Condition="'$(RuntimeIdentifier)' == 'win-x64'">WinExe</OutputType>
     <AssemblyName>DualSync</AssemblyName>
     <Product>Dual Sync</Product>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Description>Personal Wi-Fi playback controller for Spotify</Description>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>

@@ -4,7 +4,7 @@ using DualSync.Network;
 
 namespace DualSync.Music;
 
-sealed class Spotify(HttpClient http, Authorization auth) : IPlayer
+sealed partial class Spotify(HttpClient http, Authorization auth) : IPlayer
 {
     Output[] outputs = [];
     public Output[] Outputs => outputs;
@@ -12,14 +12,14 @@ sealed class Spotify(HttpClient http, Authorization auth) : IPlayer
     public bool Available => auth.Connected && Selected != null;
     long blockedUntil;
 
-    async Task<JsonElement> Api(string path, CancellationToken token, bool put = false, object? body = null)
+    async Task<JsonElement> Api(string path, CancellationToken token, HttpMethod? method = null, object? body = null)
     {
         if (Time.Now < Interlocked.Read(ref blockedUntil))
             throw new InvalidOperationException("Spotify has limited requests. Please wait before trying again.");
         string bearer = await auth.Token(token);
         for (var attempt = 0; ; attempt++)
         {
-            using var req = new HttpRequestMessage(put ? HttpMethod.Put : HttpMethod.Get,
+            using var req = new HttpRequestMessage(method ?? HttpMethod.Get,
                 "https://api.spotify.com/v1/" + path);
             req.Headers.Authorization = new("Bearer", bearer);
             if (body != null) req.Content = JsonContent.Create(body);
@@ -37,6 +37,10 @@ sealed class Spotify(HttpClient http, Authorization auth) : IPlayer
             if (!res.IsSuccessStatusCode)
                 throw new InvalidOperationException(res.StatusCode switch
                 {
+                    HttpStatusCode.Forbidden or HttpStatusCode.NotFound when path.StartsWith("playlists/") =>
+                        "Spotify did not grant access to this playlist. Try a playlist you own or collaborate on.",
+                    HttpStatusCode.Forbidden when path.StartsWith("me/playlists") =>
+                        "Enable playlist access in Settings and check your Spotify app’s user list.",
                     HttpStatusCode.Forbidden => "Spotify denied access. Check Premium, the app's user allowlist and player permissions.",
                     HttpStatusCode.Unauthorized => "Spotify sign-in expired. Reconnect in Settings.",
                     HttpStatusCode.NotFound when path.StartsWith("tracks/") => "Spotify couldn't find this track.",
@@ -44,13 +48,13 @@ sealed class Spotify(HttpClient http, Authorization auth) : IPlayer
                     HttpStatusCode.TooManyRequests => "Spotify request limit reached. Waiting before retrying.",
                     _ => $"Spotify returned HTTP {(int)res.StatusCode}. Try again later."
                 });
-            if (put || res.StatusCode == HttpStatusCode.NoContent) return default;
+            if (method == HttpMethod.Put || res.StatusCode == HttpStatusCode.NoContent) return default;
             using var doc = JsonDocument.Parse(await res.Content.ReadAsByteArrayAsync(token));
             return doc.RootElement.Clone();
         }
     }
 
-    public void Clear() { outputs = []; Selected = null; }
+    public void Clear() { outputs = []; Selected = null; profile = null; }
     public async Task Refresh(CancellationToken token)
     {
         var data = await Api("me/player/devices", token);
@@ -64,32 +68,6 @@ sealed class Spotify(HttpClient http, Authorization auth) : IPlayer
     public void Select(string id) => Selected = outputs.FirstOrDefault(x => x.Id == id)
         ?? throw new InvalidOperationException("Refresh players and choose this computer.");
 
-    static Song? Read(JsonElement item)
-    {
-        if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("id", out var key)
-            || !Song.Valid(key.GetString()) || !item.TryGetProperty("album", out var album)
-            || (item.TryGetProperty("is_playable", out var can) && can.ValueKind == JsonValueKind.False)) return null;
-        string? cover = null;
-        if (album.TryGetProperty("images", out var images) && images.GetArrayLength() > 0)
-        {
-            var url = images[0].GetProperty("url").GetString();
-            if (url?.StartsWith("https://i.scdn.co/image/", StringComparison.Ordinal) == true) cover = url;
-        }
-        return new(key.GetString()!, item.GetProperty("name").GetString() ?? "Track",
-            string.Join(", ", item.GetProperty("artists").EnumerateArray().Select(a => a.GetProperty("name").GetString())),
-            cover, item.GetProperty("duration_ms").GetInt32());
-    }
-    public async Task<Song[]> Search(string query, CancellationToken token)
-    {
-        if (query.Length is < 1 or > 250) throw new InvalidOperationException("Enter a song, artist or Spotify track link.");
-        if (Song.Parse(query) is { } id)
-        {
-            var single = Read(await Api("tracks/" + id, token));
-            return single == null ? [] : [single];
-        }
-        var data = await Api("search?type=track&limit=10&q=" + Uri.EscapeDataString(query), token);
-        return data.GetProperty("tracks").GetProperty("items").EnumerateArray().Select(Read).OfType<Song>().ToArray();
-    }
     public async Task<Playing?> Current(CancellationToken token)
     {
         var selected = Selected;
@@ -110,17 +88,17 @@ sealed class Spotify(HttpClient http, Authorization auth) : IPlayer
         switch (cue.Action)
         {
             case "play":
-                await Api("me/player/play?" + device, token, true,
+                await Api("me/player/play?" + device, token, HttpMethod.Put,
                     new { uris = new[] { "spotify:track:" + cue.Id }, position_ms = cue.Position });
                 break;
             case "resume":
-                await Api("me/player/play?" + device, token, true);
+                await Api("me/player/play?" + device, token, HttpMethod.Put);
                 break;
             case "pause":
-                await Api("me/player/pause?" + device, token, true);
+                await Api("me/player/pause?" + device, token, HttpMethod.Put);
                 break;
             case "seek":
-                await Api("me/player/seek?" + device + "&position_ms=" + cue.Position, token, true);
+                await Api("me/player/seek?" + device + "&position_ms=" + cue.Position, token, HttpMethod.Put);
                 break;
             default: throw new InvalidOperationException("Unsupported Spotify command.");
         }

@@ -4,19 +4,50 @@ Listen together on Windows laptops over Wi-Fi. Choose a track on the host and ea
 
 This is a separate project from [the original DualSync](https://github.com/sethun-r/dualsync). There is no audio capture, audio driver, virtual cable or Ethernet setup.
 
-## Get the app
+## Installation guide
 
-[Open Windows builds](https://github.com/sethun-r/Dual-Sync-Spotify/actions/workflows/build.yml). Select a successful run, sign into GitHub if necessary and download **DualSync-Spotify-win-x64** under Artifacts. Extract the ZIP and open **DualSync.exe** on each laptop. The executable includes .NET and opens a local window in Edge, or your default browser. This build is unsigned.
+Dual Sync is a **portable Windows x64 app**. It includes .NET, so you can run it without an installer or a separate runtime download.
 
-## Connect Spotify once
+Before you start, connect both laptops to the same private Wi-Fi network with internet access. Open [Spotify Desktop](https://www.spotify.com/download/windows/) on each laptop and sign in with **a different Spotify Premium account on each one**.
 
-1. Use **separate Premium accounts** and open Spotify Desktop on each laptop. Join the same private Wi-Fi network with internet access.
-2. In the [Spotify developer dashboard](https://developer.spotify.com/dashboard), create a personal app with Web API access. Register this exact redirect URI and save it.
+### 1. Download the Windows app
 
-   `http://127.0.0.1:47911/callback`
+1. Sign in to GitHub and open [Windows builds](https://github.com/sethun-r/Dual-Sync-Spotify/actions/workflows/build.yml).
+2. Open the latest successful run on `main` marked with a green check.
+3. Scroll to **Artifacts** and click **DualSync-Spotify-win-x64**. Save the ZIP on both laptops. You can also download it once and copy it to the other laptop.
 
-3. Add each additional account under **User Management**. Share the public **Client ID** with the participating laptops. Keep the client secret private. Dual Sync never asks for it.
-4. Open **Settings → Connect Spotify** on each laptop. Enter the same Client ID, authorize the correct account and select the computer that should play. If the computer is missing, play a song briefly in Spotify and press **Refresh**. Choose the player again on subsequent launches.
+If the ZIP contains `src` and `tests` folders, you downloaded the source code. Use the **Artifacts** download above to get the executable.
+
+### 2. Run Dual Sync on each laptop
+
+1. Close any running copy of DualSync. You can keep the original app in its own folder.
+2. In File Explorer, right-click `DualSync-Spotify-win-x64.zip` and select **Extract All**.
+3. Choose a separate folder such as `Documents\Dual Sync Spotify` and click **Extract**.
+4. Open the extracted folder and double-click **DualSync.exe**. The app opens in an Edge window or your default browser. The build is unsigned, so Windows may show a publisher warning.
+
+**To update Dual Sync later**, choose **Quit Dual Sync** on both laptops. Extract the new ZIP into the same `Dual Sync Spotify` folder on each laptop and replace `DualSync.exe`. Reuse your existing Spotify developer app and Client ID.
+
+### 3. Register one Spotify app for both laptops
+
+If you already have a Client ID for Dual Sync and both accounts have access, skip to [Connect each laptop](#4-connect-each-laptop).
+
+1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and select **Create app**.
+2. Enter **Dual Sync** as the name and a short description, such as “Play the same song on my laptops over Wi-Fi.” Select **Web API** if prompted.
+3. Add this exact **Redirect URI**, review the developer terms and save the app.
+
+   ```text
+   http://127.0.0.1:47911/callback
+   ```
+
+4. Open **User Management**. Enter the other listener’s full name and the exact email address on their Spotify account, then click **Add user**. The app owner already has access.
+5. Copy the **Client ID** from the app overview. Keep the client secret private. Dual Sync only needs the public ID.
+
+### 4. Connect each laptop
+
+1. In Dual Sync, open **Settings**, paste the **same Client ID** on both laptops and select **Connect Spotify**.
+2. On each laptop, authorize the account signed in to Spotify Desktop on that laptop.
+3. Under **Play on this computer**, choose the local laptop and click **Use this player**. If it is missing, play a song briefly in Spotify Desktop and click **Refresh** in Dual Sync.
+4. When both laptops show **Ready**, [start your first room](#listen-together). Choose the player again each time you launch Dual Sync.
 
 [Spotify app setup](https://developer.spotify.com/personal/documentation/web-api/concepts/apps) · [User management](https://developer.spotify.com/personal/documentation/web-api/concepts/user-management) · [Authorization with PKCE](https://developer.spotify.com/personal/documentation/web-api/tutorials/user-authorization-with-pkce)
 

@@ -1,5 +1,7 @@
 # Dual Sync
 
+[**Download for Windows x64**](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync-Spotify-win-x64.zip) · [Latest release](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest) · [What changed](CHANGELOG.md)
+
 Listen together on Windows laptops over Wi-Fi. Choose a track on the host and each laptop plays it through its own Spotify Premium account. The host sends playback commands and timing over your local network. Spotify supplies the music directly to each player.
 
 This is a separate project from [the original DualSync](https://github.com/sethun-r/dualsync). There is no audio capture, audio driver, virtual cable or Ethernet setup.
@@ -12,11 +14,10 @@ Before you start, connect both laptops to the same private Wi-Fi network with in
 
 ### 1. Download the Windows app
 
-1. Sign in to GitHub and open [Windows builds](https://github.com/sethun-r/Dual-Sync-Spotify/actions/workflows/build.yml).
-2. Open the latest successful run on `main` marked with a green check.
-3. Scroll to **Artifacts** and click **DualSync-Spotify-win-x64**. Save the ZIP on both laptops. You can also download it once and copy it to the other laptop.
+1. Download [DualSync-Spotify-win-x64.zip](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync-Spotify-win-x64.zip) from [Releases](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest).
+2. Save the ZIP on both laptops, or download it once and copy it to the other laptop.
 
-If the ZIP contains `src` and `tests` folders, you downloaded the source code. Use the **Artifacts** download above to get the executable.
+If you choose the standalone **DualSync.exe** from the release assets, put it in a dedicated folder and open it directly. The **Source code** archives are for developers. Each release also includes `SHA256SUMS.txt` for checking the files.
 
 ### 2. Run Dual Sync on each laptop
 
@@ -25,7 +26,7 @@ If the ZIP contains `src` and `tests` folders, you downloaded the source code. U
 3. Choose a separate folder such as `Documents\Dual Sync Spotify` and click **Extract**.
 4. Open the extracted folder and double-click **DualSync.exe**. The app opens in an Edge window or your default browser. The build is unsigned, so Windows may show a publisher warning.
 
-**To update Dual Sync later**, choose **Quit Dual Sync** on both laptops. Extract the new ZIP into the same `Dual Sync Spotify` folder on each laptop and replace `DualSync.exe`. Reuse your existing Spotify developer app and Client ID.
+**To update Dual Sync later**, choose **Quit Dual Sync** on both laptops. Extract the new ZIP into the same `Dual Sync Spotify` folder on each laptop and replace `DualSync.exe`. Reuse your existing Spotify developer app and Client ID. To enable playlist access after upgrading, leave your room, open **Settings → Enable playlists**, approve the permissions and choose your player again.
 
 ### 3. Register one Spotify app for both laptops
 
@@ -44,7 +45,7 @@ If you already have a Client ID for Dual Sync and both accounts have access, ski
 
 ### 4. Connect each laptop
 
-1. In Dual Sync, open **Settings**, paste the **same Client ID** on both laptops and select **Connect Spotify**.
+1. In Dual Sync, open **Settings**, paste the **same Client ID** on both laptops and optionally tick **Include playlist access** to browse saved playlists and edit private ones on that laptop. Select **Connect Spotify**.
 2. On each laptop, authorize the account signed in to Spotify Desktop on that laptop.
 3. Under **Play on this computer**, choose the local laptop and click **Use this player**. If it is missing, play a song briefly in Spotify Desktop and click **Refresh** in Dual Sync.
 4. When both laptops show **Ready**, [start your first room](#listen-together). Choose the player again each time you launch Dual Sync.
@@ -56,8 +57,24 @@ If you already have a Client ID for Dual Sync and both accounts have access, ski
 1. On the host, choose **Start a room**. Share the displayed code privately.
 2. On each guest, choose **Join a room**, select the discovered host and enter the code. If discovery fails, type the host IP displayed next to the code. Allow the app on your trusted private network if Windows prompts.
 3. Wait for each laptop to show **Connected**. Use **Search** on the host to look up a song or paste a Spotify track URL. Press play in Dual Sync to use the shared countdown.
-4. Pause, resume or seek with the bottom controls. Add a song to the local queue with the plus button and use Next to play it. Previous goes back through tracks selected here. The queue is manual and clears when the window closes.
+4. Pause, resume or seek with the bottom controls. Add a song to the local queue with the plus button and use Next to play it. Previous goes back through tracks selected here. The queue clears when the window closes.
 5. If a player falls behind, press **Resync** on the host. **Settings → Follow host and correct drift** controls periodic checks. Leave the room to stop following. Spotify can continue playing independently.
+
+## Search, pins and playlists
+
+Press **Ctrl+K** to focus the search bar. Choose **Songs** or **Playlists** and enter a name, paste a Spotify track or playlist link, or press Enter to search immediately. Click the pin beside a result to save it. The **Pinned** tab and the pin at the right of the search bar open your saved items.
+
+![A sample Dual Sync playlist sorted by date added](docs/playlist.png)
+
+| In Dual Sync | What to do |
+| --- | --- |
+| See your Spotify playlists | Enable playlist access, choose **Playlists** and clear the search box. Click a playlist to open it. Some Spotify playlists do not expose their tracks to the app. |
+| Create a playlist | Choose **Playlists → New playlist**. The new playlist is private and saved to Spotify. |
+| Add a song | Choose the **Add to playlist** icon next to a track. Choose a private playlist you own or create one. The plain **+** adds the song to the local queue. |
+| Filter or sort | Type inside a playlist or Pinned to filter by song, artist, album or creator. Use **Sort by** and the arrow to change direction. Sorting leaves the playlist order on Spotify unchanged. |
+| Start a list | On the host, **Play all** plays the visible selection in order. Keep the window open. **Queue all** adds those tracks to the manual queue without interrupting playback. |
+
+Sorting, filtering, **Play all** and **Queue all** apply to loaded songs. Use **Load more** first for a longer list. Play all leaves any earlier manual queue entries available for **Next**. Choosing a different song manually ends automatic advance.
 
 ## Timing and limitations
 
@@ -77,19 +94,24 @@ Use normal Spotify tracks available to all accounts. Local files, podcasts, unav
 
 Intended for personal use on trusted Wi-Fi. Room discovery advertises a computer name and IP. Room messages use AES-GCM with a fresh shared invite code. Anyone holding it can participate. End and recreate the room to rotate it. Local control uses IPv4 UDP port 47930. The window and OAuth callback listen on 127.0.0.1 port 47911 only.
 
-Each laptop signs in with OAuth PKCE. Spotify credentials stay local. On Windows the refresh token is protected for the current user with Windows DPAPI under `%LOCALAPPDATA%\DualSyncSpotify`. **Disconnect Spotify** removes the saved token. [Revoke permission at Spotify](https://www.spotify.com/account/apps/) to invalidate access. Use **Quit Dual Sync** to stop immediately. After all windows close, the local app exits after roughly three minutes.
+Each laptop signs in with OAuth PKCE. Spotify credentials stay local. On Windows the refresh token is protected for the current user with Windows DPAPI under `%LOCALAPPDATA%\DualSyncSpotify`. Pins store song and playlist details in this browser on this laptop, grouped by account. **Disconnect Spotify** removes the saved token and clears this account’s pins in the current browser. Playlists you create on Spotify stay in your account. The optional playlist permissions are `playlist-read-private`, `playlist-read-collaborative` and `playlist-modify-private`. [Revoke permission at Spotify](https://www.spotify.com/account/apps/) to invalidate access. Use **Quit Dual Sync** to stop immediately. After all windows close, the local app exits after roughly three minutes.
 
 ## Develop and test
 
-Install the .NET 8 SDK. No external NuGet or npm dependencies are required.
+Install the .NET 8 SDK. The JavaScript checks also use Node.js 20 or later. No external NuGet or npm dependencies are required.
 
 ```powershell
 dotnet run --project tests/DualSync.Tests -c Release
+node --test tests/catalog.test.cjs
 dotnet run --project src/DualSync
 ./scripts/publish.ps1
 ./scripts/smoke.ps1
 ```
 
-The tests run without credentials. They cover the clock, adaptive delay, simulated Spotify HTTP responses, authentication, replay handling and a real UDP loopback room with two guests. The Windows workflow also launches the packaged executable and checks the UI and local API. Sign-in and audible alignment still need a test with real Premium accounts and speakers.
+The tests run without credentials. They cover the clock, adaptive delay, simulated Spotify HTTP responses, playlist permissions, pin storage, sorting, authentication, replay handling and a real UDP loopback room with two guests. The Windows workflow also launches the packaged executable and checks the UI and local API. Sign-in and audible alignment still need a test with real Premium accounts and speakers.
+
+### Publishing a release
+
+Update the project version and put the matching version heading and release notes in [CHANGELOG.md](CHANGELOG.md). For a stable release, use a commit message on `main` of exactly `Release Dual Sync vX.Y.Z`, replacing `X.Y.Z` with the project version. The workflow checks the Windows executable, publishes the release and verifies both downloads. It leaves existing tags untouched. Regular commits, pull requests and manual builds produce a [Windows build artifact](https://github.com/sethun-r/Dual-Sync-Spotify/actions/workflows/build.yml) only.
 
 Spotify and the [Spotify icon](https://developer.spotify.com/documentation/design) belong to Spotify. Dual Sync is an independent project and is not endorsed by Spotify.

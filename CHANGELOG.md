@@ -1,3 +1,19 @@
+## Dual Sync v1.1.1
+
+[**Download the Windows x64 installer**](https://github.com/sethun-r/Dual-Sync-Spotify/releases/download/v1.1.1/DualSync-Setup-win-x64.exe) · [Installation guide](https://github.com/sethun-r/Dual-Sync-Spotify#installation-guide)
+
+### Windows installer
+
+- Setup adds **Dual Sync** to the **Start menu** and **desktop** for the current Windows user. You can open it from either shortcut. Automatic launch at sign-in stays off.
+- Run setup again to update the installed copy or restore missing shortcuts. Windows **Installed apps** now includes **Dual Sync (Spotify)** for removal.
+- The portable EXE and ZIP are still available. They run directly without creating shortcuts.
+
+### Upgrading from v1.1.0
+
+Choose **Quit Dual Sync** on each laptop, run **DualSync-Setup-win-x64.exe**, then select **Install → Finish**. Use the new shortcuts from now on. The installer leaves your portable copy, Spotify sign-in and local pins in place. Keep your existing Client ID. The Windows files are unsigned.
+
+This update changes how you install Dual Sync. Music search, playlists and Wi-Fi playback work as in [v1.1.0](https://github.com/sethun-r/Dual-Sync-Spotify/releases/tag/v1.1.0).
+
 ## Dual Sync v1.1.0
 
 [Download for Windows x64](https://github.com/sethun-r/Dual-Sync-Spotify/releases/download/v1.1.0/DualSync-Spotify-win-x64.zip) · [Installation guide](https://github.com/sethun-r/Dual-Sync-Spotify#installation-guide)

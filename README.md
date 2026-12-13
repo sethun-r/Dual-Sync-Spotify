@@ -1,6 +1,6 @@
 # Dual Sync
 
-[**Download for Windows x64**](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync-Spotify-win-x64.zip) · [Latest release](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest) · [What changed](CHANGELOG.md)
+[**Install for Windows x64**](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync-Setup-win-x64.exe) · [Portable ZIP](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync-Spotify-win-x64.zip) · [Latest release](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest) · [What changed](CHANGELOG.md)
 
 Listen together on Windows laptops over Wi-Fi. Choose a track on the host and each laptop plays it through its own Spotify Premium account. The host sends playback commands and timing over your local network. Spotify supplies the music directly to each player.
 
@@ -8,25 +8,27 @@ This is a separate project from [the original DualSync](https://github.com/sethu
 
 ## Installation guide
 
-Dual Sync is a **portable Windows x64 app**. It includes .NET, so you can run it without an installer or a separate runtime download.
+Choose the **Windows x64 installer** for Start menu and desktop shortcuts. The installer and portable downloads both include .NET.
 
 Before you start, connect both laptops to the same private Wi-Fi network with internet access. Open [Spotify Desktop](https://www.spotify.com/download/windows/) on each laptop and sign in with **a different Spotify Premium account on each one**.
 
-### 1. Download the Windows app
+### 1. Download the installer
 
-1. Download [DualSync-Spotify-win-x64.zip](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync-Spotify-win-x64.zip) from [Releases](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest).
-2. Save the ZIP on both laptops, or download it once and copy it to the other laptop.
+Download [DualSync-Setup-win-x64.exe](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync-Setup-win-x64.exe) from [Releases](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest). You can copy the same installer to the other laptop. The Windows files are unsigned, so Windows may show a publisher warning. Each release includes `SHA256SUMS.txt` for verifying the downloads.
 
-If you choose the standalone **DualSync.exe** from the release assets, put it in a dedicated folder and open it directly. The **Source code** archives are for developers. Each release also includes `SHA256SUMS.txt` for checking the files.
+### 2. Install on each laptop
 
-### 2. Run Dual Sync on each laptop
+1. If Dual Sync is running, select **Quit Dual Sync** in the sidebar. Closing the window alone can leave the app running briefly.
+2. Double-click **DualSync-Setup-win-x64.exe**, select **Install**, then **Finish**. Setup installs for the current Windows user under `%LOCALAPPDATA%\Programs\DualSyncSpotify`.
+3. Double-click **Dual Sync** on the desktop or press the Windows key and search for **Dual Sync**. The app opens in an Edge window or your default browser. It only starts when you launch it.
 
-1. Close any running copy of DualSync. You can keep the original app in its own folder.
-2. In File Explorer, right-click `DualSync-Spotify-win-x64.zip` and select **Extract All**.
-3. Choose a separate folder such as `Documents\Dual Sync Spotify` and click **Extract**.
-4. Open the extracted folder and double-click **DualSync.exe**. The app opens in an Edge window or your default browser. The build is unsigned, so Windows may show a publisher warning.
+**Upgrading from the portable app?** Run the installer once on each laptop and use the new shortcuts. You can reuse your Spotify Client ID and saved sign-in. Setup leaves the old portable copy in its original folder.
 
-**To update Dual Sync later**, choose **Quit Dual Sync** on both laptops. Extract the new ZIP into the same `Dual Sync Spotify` folder on each laptop and replace `DualSync.exe`. Reuse your existing Spotify developer app and Client ID. To enable playlist access after upgrading, leave your room, open **Settings → Enable playlists**, approve the permissions and choose your player again.
+**Updating or restoring shortcuts?** Quit Dual Sync and run the latest installer again. If you need playlist access, choose **Settings → Enable playlists** while outside a room and select your player after signing in.
+
+**Removing the app?** To clear local sign-in and pins, use **Settings → Disconnect Spotify** first. Quit Dual Sync, then open **Windows Settings → Apps → Installed apps → Dual Sync (Spotify) → Uninstall**. This removes the installed copy and both shortcuts. The uninstaller leaves your account data alone.
+
+**Prefer a portable copy?** Extract [DualSync-Spotify-win-x64.zip](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync-Spotify-win-x64.zip) or download [DualSync.exe](https://github.com/sethun-r/Dual-Sync-Spotify/releases/latest/download/DualSync.exe) and run it directly. These versions skip shortcut creation. To update a portable copy, quit the app and replace the executable.
 
 ### 3. Register one Spotify app for both laptops
 
@@ -108,10 +110,12 @@ dotnet run --project src/DualSync
 ./scripts/smoke.ps1
 ```
 
-The tests run without credentials. They cover the clock, adaptive delay, simulated Spotify HTTP responses, playlist permissions, pin storage, sorting, authentication, replay handling and a real UDP loopback room with two guests. The Windows workflow also launches the packaged executable and checks the UI and local API. Sign-in and audible alignment still need a test with real Premium accounts and speakers.
+To build the setup program locally on Windows, install [Inno Setup 7](https://jrsoftware.org/inno-setup/downloads) and run `./scripts/build-installer.ps1` after publishing. Pass `-Compiler` with the full path to `ISCC.exe` if it is installed in a custom location. The output is `publish/DualSync-Setup-win-x64.exe`.
+
+The tests run without credentials. They cover the clock, adaptive delay, simulated Spotify HTTP responses, playlist permissions, pin storage, sorting, authentication, replay handling and a real UDP loopback room with two guests. The Windows workflow launches both the portable and installed executables, checks the UI and local API, verifies both shortcut targets, tests an in-place upgrade and checks removal on a clean test account. Sign-in and audible alignment still need a test with real Premium accounts and speakers.
 
 ### Publishing a release
 
-Update the project version and put the matching version heading and release notes in [CHANGELOG.md](CHANGELOG.md). For a stable release, use a commit message on `main` of exactly `Release Dual Sync vX.Y.Z`, replacing `X.Y.Z` with the project version. The workflow checks the Windows executable, publishes the release and verifies both downloads. It leaves existing tags untouched. Regular commits, pull requests and manual builds produce a [Windows build artifact](https://github.com/sethun-r/Dual-Sync-Spotify/actions/workflows/build.yml) only.
+Update the project version and put the matching version heading and release notes in [CHANGELOG.md](CHANGELOG.md). For a stable release, use a commit message on `main` of exactly `Release Dual Sync vX.Y.Z`, replacing `X.Y.Z` with the project version. The workflow tests the app and installer, publishes that version’s changelog section and verifies the installer, portable EXE and ZIP against their SHA-256 checksums. It leaves existing tags untouched. Regular commits, pull requests and manual builds produce a [Windows build artifact](https://github.com/sethun-r/Dual-Sync-Spotify/actions/workflows/build.yml) only.
 
 Spotify and the [Spotify icon](https://developer.spotify.com/documentation/design) belong to Spotify. Dual Sync is an independent project and is not endorsed by Spotify.

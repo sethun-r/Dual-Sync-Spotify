@@ -1,7 +1,9 @@
+param([string] $Executable = 'publish/DualSync.exe')
+
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $base = 'http://127.0.0.1:47911'
-$process = Start-Process -FilePath (Resolve-Path 'publish/DualSync.exe') -ArgumentList '--no-browser' -PassThru
+$process = Start-Process -FilePath (Resolve-Path -LiteralPath $Executable) -ArgumentList '--no-browser' -PassThru
 try {
     for ($n = 0; $n -lt 40; ++$n) {
         if ($process.HasExited) { throw 'Application stopped unexpectedly.' }
@@ -20,4 +22,5 @@ try {
     Write-Output 'Windows startup, UI assets and local state passed.'
 } finally {
     if (!$process.HasExited) { Stop-Process -Id $process.Id }
+    if (!$process.WaitForExit(10000)) { throw 'Application did not stop after its launch check.' }
 }

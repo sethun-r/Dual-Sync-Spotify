@@ -689,10 +689,60 @@ input[type="checkbox"] {
   flex: none;
   cursor: pointer;
 }
-.toggleRow {
+.toggleRow,
+#guestTiming,
+.playerTiming {
   margin-top: 24px;
   padding-top: 22px;
   border-top: 1px solid var(--line);
+}
+.playerTiming {
+  margin-top: 16px;
+  padding-top: 16px;
+  font-size: 14px;
+}
+.playerTiming small {
+  margin-top: 5px;
+}
+#adjustLink,
+#trimValue,
+#seats .advance {
+  color: var(--green);
+}
+#seats .advance {
+  white-space: normal;
+}
+#adjustLink {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#adjustLink:hover {
+  text-decoration: underline;
+}
+#guestTiming label {
+  margin: 0;
+  font-size: 15px;
+}
+#trimValue {
+  margin-left: auto;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.scale {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 14px 0;
+}
+#trim {
+  flex: 1;
+  accent-color: var(--green);
+  cursor: pointer;
+  height: 30px;
 }
 ol {
   padding-left: 21px;
@@ -819,6 +869,7 @@ dialog::backdrop {
 }
 #toast {
   position: fixed;
+  pointer-events: none;
   bottom: 88px;
   left: 50%;
   transform: translateX(-50%);

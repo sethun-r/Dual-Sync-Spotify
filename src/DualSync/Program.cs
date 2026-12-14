@@ -24,7 +24,9 @@ builder.WebHost.ConfigureKestrel(server =>
 var app = builder.Build();
 using var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
 { Timeout = TimeSpan.FromSeconds(9) };
-var auth = new DualSync.Music.Authorization(http, callback, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DualSyncSpotify"));
+var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DualSyncSpotify");
+var timingFile = OperatingSystem.IsWindows() ? Path.Combine(dataDir, "timing.json") : null;
+var auth = new DualSync.Music.Authorization(http, callback, dataDir);
 auth.Restore();
 var music = new Spotify(http, auth);
 using var engine = new Conductor(music);
@@ -99,6 +101,7 @@ app.MapGet("/api/state", () =>
         position = now?.AtTime(Time.Now) ?? 0,
         problem = engine.Problem ?? auth.Warning,
         autoSync = engine.AutoSync,
+        timing = engine.Timing.Profile,
         pending = engine.PendingMs,
         computer = Environment.MachineName
     });
@@ -112,6 +115,11 @@ app.MapPost("/api/connect", (Input i) =>
 app.MapPost("/api/disconnect", async () =>
 {
     engine.Reset(); music.Clear(); await auth.Logout();
+    if (timingFile != null)
+    {
+        File.Delete(timingFile);
+        File.Delete(timingFile + ".tmp");
+    }
     return Results.Ok();
 });
 app.MapPost("/api/refresh", async (CancellationToken ct) => { await music.Refresh(ct); engine.Problem = null; return Results.Ok(); });
@@ -119,8 +127,15 @@ app.MapPost("/api/player", (Input i) =>
 {
     if (engine.Room.Role != "idle") throw new InvalidOperationException("Leave the room before switching players.");
     music.Select(i.Text);
-    engine.Reset();
+    engine.Reset(i.Text, timingFile);
     return Results.Ok();
+});
+app.MapPost("/api/trim", (Input i) =>
+{
+    if (!music.Available) throw new InvalidOperationException("Choose your Spotify player first.");
+    bool saved = engine.Timing.SetTrim(i.Position);
+    engine.Room.Announce();
+    return Results.Ok(new { saved });
 });
 app.MapGet("/api/pin-key", async (CancellationToken ct) => new { key = await music.PinKey(ct) });
 app.MapPost("/api/search", (Input i, CancellationToken ct) => music.Songs(i.Text.Trim(), i.Offset, ct));
@@ -142,7 +157,7 @@ app.MapPost("/api/room", (Input i) =>
     engine.Problem = null;
     return Results.Ok();
 });
-app.MapPost("/api/leave", () => { engine.Room.Dispose(); engine.Problem = null; return Results.Ok(); });
+app.MapPost("/api/leave", () => { engine.Leave(); return Results.Ok(); });
 app.MapPost("/api/command", (Input i) => new { countdown = Math.Max(0, (engine.Command(i.Text, i.Id, i.Position) - Time.Now) / 1000) });
 app.MapPost("/api/auto", (Input i) => { engine.AutoSync = i.Text == "on"; return Results.Ok(); });
 app.MapPost("/api/dismiss", () => { engine.Problem = null; return Results.Ok(); });

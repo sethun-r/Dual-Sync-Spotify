@@ -100,7 +100,7 @@
             </article>
             <article class="timing">
               <div class="caption">
-                <h2>Start delay</h2>
+                <h2>Wi-Fi delay</h2>
                 <span class="auto"><i data-icon="pulse"></i>Adaptive</span>
               </div>
               <div class="chart">
@@ -110,6 +110,11 @@
               <p id="timingText">
                 Uses 500 ms if a laptop’s ping exceeds 30 ms or Wi-Fi becomes unstable.
               </p>
+              <div class="playerTiming" id="playerTiming" hidden>
+                <b id="startEstimate"></b>
+                <small id="startHint"></small>
+                <a href="#settings" id="adjustLink" hidden>Adjust guest timing</a>
+              </div>
             </article>
           </div>
         </section>
@@ -251,8 +256,8 @@
                 ><button class="bare" id="disconnect">Disconnect Spotify</button>
               </div>
               <small
-                >Leaving a room keeps Spotify playing. Disconnecting clears the saved sign-in and pins on
-                this PC.</small
+                >Leaving a room keeps Spotify playing. Disconnecting clears the saved sign-in, timing
+                and pins on this PC.</small
               >
             </div>
           </article>
@@ -267,7 +272,7 @@
               <div>
                 <b>Follow host and correct drift</b>
                 <p>
-                  Check track and position every few seconds. Spotify can take time to apply commands.
+                  Check playback after each start and every few seconds during the song.
                 </p>
               </div>
               <input
@@ -277,6 +282,27 @@
                 role="switch"
               />
             </div>
+            <form id="guestTiming" hidden>
+              <div class="caption">
+                <label for="trim">Guest timing</label>
+                <output id="trimValue" for="trim">0 ms</output>
+              </div>
+              <p id="trimHint">
+                If this laptop sounds late, move right (+). If it sounds early, move left (−).
+                Start with 10 ms. This only affects this laptop as a guest.
+              </p>
+              <div class="scale">
+                <span>−300</span>
+                <input type="range" id="trim" min="-300" max="300" step="5" value="0"
+                       aria-describedby="trimHint" />
+                <span>+300</span>
+              </div>
+              <div class="actions">
+                <button type="submit" class="primary compact" id="saveTrim">Save timing</button>
+                <button type="button" class="bare" id="resetTrim">Reset to zero</button>
+              </div>
+              <small>After saving, choose Resync on the host or play the next song.</small>
+            </form>
           </article>
           <details>
             <summary>Privacy and permissions</summary>

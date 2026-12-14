@@ -187,6 +187,42 @@ function device(name, detail, status, kind) {
   row.append(icon("laptop"), lines(name, detail), make("span", "state " + kind, status));
   return row;
 }
+const signedMs = (ms) => (ms > 0 ? "+" : "") + ms + " ms";
+let trimKey, savingTrim = false;
+function previewTrim(value) {
+  $("trim").value = value;
+  label("trimValue", signedMs(value));
+  $("trim").setAttribute("aria-valuetext", signedMs(value));
+  $("saveTrim").disabled = savingTrim || value === state.timing.trimMs;
+  $("resetTrim").disabled = savingTrim || value === 0;
+}
+function renderTiming(s) {
+  const host = s.room.role === "host",
+    guest = s.room.role === "guest";
+  show("playerTiming", !!s.selected);
+  show("guestTiming", !!s.selected && !host);
+  show("adjustLink", guest);
+  if (!s.selected) {
+    trimKey = null;
+    return;
+  }
+  const { startMs, trimMs } = s.timing;
+  label("startEstimate", startMs == null ? "Learning startup time" : "Estimated startup · " + startMs + " ms");
+  label(
+    "startHint",
+    startMs == null
+      ? "Play a song from Dual Sync to measure this player."
+      : guest
+        ? "Guest timing adjustment · " + signedMs(trimMs)
+        : "Dual Sync gives slower players a head start on the next song.",
+  );
+  // Background state polls must not move a slider someone is still adjusting.
+  const key = JSON.stringify([s.session, s.selected.id, trimMs, host]);
+  if (trimKey !== key) {
+    trimKey = key;
+    previewTrim(trimMs);
+  }
+}
 function songLink(t) {
   const link = make("a", "local");
   link.href = "https://open.spotify.com/track/" + encodeURIComponent(t.id);
@@ -237,12 +273,13 @@ function render(s) {
   $("select").disabled = !idle || !s.outputs.length;
   $("players").disabled = !idle;
   $("follow").checked = s.autoSync;
+  renderTiming(s);
   const issue = s.problem || r.notice;
   show("warning", !!issue);
   $("warning").querySelector("span").textContent = issue || "";
   show("dismiss", !!s.problem);
   label("role", idle ? "Wi-Fi listening" : host ? "Hosting on Wi-Fi" : "Guest on Wi-Fi");
-  label("title", idle ? "Listen together" : host ? "Your room" : r.ready ? "Connected" : "Connecting…");
+  label("title", idle ? "Listen together" : host ? "Your room" : r.ended ? "Room ended" : r.ready ? "Connected" : "Connecting…");
   label(
     "description",
     idle
@@ -251,7 +288,7 @@ function render(s) {
         ? "Share this code with the laptops joining your room."
         : r.ready
           ? "Playback follows the host. Use Spotify on this laptop to adjust volume."
-          : "Waiting for the host at " + r.address + ".",
+          : r.ended ? "Leave this room to start or join another one." : "Waiting for the host at " + r.address + ".",
   );
   show("invite", host);
   show("idleBtns", idle);
@@ -282,15 +319,21 @@ function render(s) {
         s.selected ? "ok" : "",
       ),
     );
-    for (const p of r.peers)
-      $("seats").append(
-        device(
-          p.name,
-          p.ip + (p.ping === null ? "" : " · " + p.ping + " ms"),
-          p.status,
-          p.ready && p.status === "Connected" ? "ok" : "warn",
-        ),
+    for (const p of r.peers) {
+      const row = device(
+        p.name,
+        p.ip + (p.ping === null ? "" : " · " + p.ping + " ms"),
+        p.status,
+        p.ready && p.status === "Connected" ? "ok" : "warn",
       );
+      if (host && p.ready && p.advanceMs != null) {
+        const detail = p.advanceMs === 0
+          ? "Next Play · Same time as host"
+          : "Next Play · " + Math.abs(p.advanceMs) + " ms " + (p.advanceMs > 0 ? "earlier" : "later");
+        row.querySelector(".cut").append(make("small", "advance", detail));
+      }
+      $("seats").append(row);
+    }
     const note = $("peerNote");
     note.replaceChildren();
     if (!s.selected) {
@@ -304,7 +347,7 @@ function render(s) {
           ? "Waiting for other laptops to join over Wi-Fi."
           : guest
             ? "Playback controls are on the host."
-            : "Delay follows the slowest connection in your room.";
+            : "Play times are compared with the host for the next song.";
   }
   const current = JSON.stringify([s.current, s.running, host, guest]);
   if (current !== trackSignature) {
@@ -597,7 +640,7 @@ $("select").onclick = guard(async () => {
 $("disconnect").onclick = () =>
   confirmBox(
     "Disconnect Spotify?",
-    "This leaves the room, removes the saved sign-in and clears this account’s pins on this laptop.",
+    "This leaves the room and clears the saved sign-in, timing and this account’s pins on this laptop.",
     "Disconnect",
     async () => {
       await api("disconnect", {});
@@ -610,6 +653,26 @@ $("disconnect").onclick = () =>
     },
   );
 $("reload").onclick = guard(reloadWifi);
+$("adjustLink").onclick = () =>
+  window.addEventListener("hashchange", () => $("trim").focus(), { once: true });
+$("trim").oninput = () => previewTrim($("trim").valueAsNumber);
+$("resetTrim").onclick = () => previewTrim(0);
+$("guestTiming").onsubmit = guard(async () => {
+  if (savingTrim) return;
+  savingTrim = $("trim").disabled = true;
+  const position = $("trim").valueAsNumber;
+  previewTrim(position);
+  try {
+    const result = await api("trim", { position });
+    await tick();
+    notify(result?.saved
+      ? "Timing saved. Press Resync on the host or play the next song."
+      : "Timing applied for this session. Could not save it on this computer.");
+  } finally {
+    savingTrim = $("trim").disabled = false;
+    previewTrim($("trim").valueAsNumber);
+  }
+});
 $("follow").onchange = guard(async () => {
   await api("auto", { text: $("follow").checked ? "on" : "off" });
   await tick();

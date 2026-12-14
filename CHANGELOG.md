@@ -1,3 +1,20 @@
+## Dual Sync v1.1.2
+
+[**Download the Windows x64 installer**](https://github.com/sethun-r/Dual-Sync-Spotify/releases/download/v1.1.2/DualSync-Setup-win-x64.exe) · [Portable ZIP](https://github.com/sethun-r/Dual-Sync-Spotify/releases/download/v1.1.2/DualSync-Spotify-win-x64.zip) · [Installation guide](https://github.com/sethun-r/Dual-Sync-Spotify#installation-guide)
+
+### Playback timing
+
+- Dual Sync now checks for smaller gaps just after playback starts. Previously, a laptop could stay 180 ms behind for the entire song.
+- Each laptop learns how long its Spotify player takes to start. On later songs, the host sends Play to slower players first. **Devices** shows the planned difference for each guest.
+- Guests wait for the right track before correcting playback. A delayed response or an old track showing up briefly should no longer send the room back to the previous song. Ending the room cancels pending starts.
+- **Settings → Guest timing** lets you compensate for speaker delay by up to 300 ms in either direction. Resync and seeking respect the adjustment.
+
+### Update both laptops
+
+Choose **Quit Dual Sync** on each laptop, run the installer, then select each local Spotify player again. Keep your existing Client ID. Start songs from Dual Sync with **Follow host and correct drift** enabled on both laptops.
+
+The first song provides a timing sample. Let it play for a few seconds, then try another. If the guest still sounds late, try **+10 ms** on that laptop. If it sounds early, try **−10 ms**. Choose **Save timing**, then **Resync** on the host. Spotify reports playback progress, so the app cannot directly measure sound from the speakers.
+
 ## Dual Sync v1.1.1
 
 [**Download the Windows x64 installer**](https://github.com/sethun-r/Dual-Sync-Spotify/releases/download/v1.1.1/DualSync-Setup-win-x64.exe) · [Installation guide](https://github.com/sethun-r/Dual-Sync-Spotify#installation-guide)

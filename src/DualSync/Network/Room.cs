@@ -6,16 +6,18 @@ using DualSync.Music;
 
 namespace DualSync.Network;
 
-record Seat(string Name, string Ip, int? Ping, string Status, bool Ready);
-record RoomView(string Role, string? Address, string? Code, int Delay, Seat[] Peers, string? Notice, bool Ready);
+record Seat(string Name, string Ip, int? Ping, string Status, bool Ready, int? AdvanceMs = null);
+record RoomView(string Role, string? Address, string? Code, int Delay, Seat[] Peers, string? Notice, bool Ready, bool Ended = false);
 
-sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> receive, int port = 47930) : IDisposable
+sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> receive, int port,
+    Func<StartProfile> profile, object gate) : IDisposable
 {
     sealed class Peer
     {
         public required IPEndPoint End;
         public required string Name;
         public readonly Timing Link = new();
+        public StartProfile Profile = new();
         public long Last, Probe, Answered, Hello;
         public bool Ready, Locked;
         public string? Status;
@@ -23,7 +25,6 @@ sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> rec
         public bool Usable(long now) => Ready && Locked && now - Last < 3_200_000;
     }
 
-    readonly object gate = new();
     readonly Dictionary<Guid, Peer> peers = new();
     UdpClient? socket;
     CancellationTokenSource? life;
@@ -114,6 +115,16 @@ sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> rec
 
     int Delay(long now) => Timing.Countdown(peers.Values.Select(p => p.Link), now);
     static string LocalName => Environment.MachineName[..Math.Min(48, Environment.MachineName.Length)];
+    public void Announce()
+    {
+        lock (gate)
+        {
+            if (host != null && life is { IsCancellationRequested: false })
+                Send(host, new("hello", member, ++sequence, Name: LocalName, Ready: available(), State: status,
+                    Profile: profile()));
+        }
+    }
+
     async Task Tick(CancellationToken token)
     {
         try
@@ -126,7 +137,7 @@ sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> rec
                     var now = Time.Now;
                     if (host != null)
                     {
-                        Send(host, new("hello", member, ++sequence, Name: LocalName, Ready: available(), State: status));
+                        Announce();
                         if (now - Math.Max(started, lastPing) > 4_000_000)
                         {
                             notice = lastPing == 0 ? "No reply yet. Check the code, Wi-Fi and firewall." : "Host disconnected. Reconnecting…";
@@ -191,6 +202,7 @@ sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> rec
                 peer.Hello = p.Seq;
                 peer.Last = now;
                 peer.Ready = p.Ready;
+                peer.Profile = p.Profile is { Valid: true } timing ? timing : new();
                 peer.Status = p.State is "Playback failed" or "Late command" ? p.State : null;
                 break;
             case "pong" when p.T1 == peer.Probe && p.T1 != peer.Answered:
@@ -226,12 +238,18 @@ sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> rec
                 status = now - p.T1 > 50_000 ? "Late command" : "Ready";
                 if (available()) receive(p.Command, p.T1, token);
                 break;
-            case "bye": notice = "The host ended this room."; locked = false; lastPing = 0; break;
+            case "bye":
+                notice = "The host ended this room.";
+                locked = false;
+                lastPing = 0;
+                life!.Cancel(); // Cancel queued starts and delayed corrections as well.
+                break;
         }
     }
 
-    // Schedule all endpoints against the same host instant. A retry has the original
-    // deadline and sequence number so a duplicate cannot restart a track.
+    // Send Play to the slowest player at the normal Wi-Fi deadline. Offset the
+    // faster players' deadlines to preserve the start of the track on every PC.
+    // Retries keep the same absolute deadline and sequence number.
     public long Dispatch(Cue cue, bool includeHost = true)
     {
         lock (gate)
@@ -242,16 +260,21 @@ sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> rec
             if (includeHost && peers.Values.Any(p => !p.Usable(now)))
                 throw new InvalidOperationException("A laptop is still connecting or disconnected. Check the room before starting.");
             wait = Delay(now);
-            long due = now + wait * 1000L;
+            var local = profile();
+            var targets = peers.Where(x => x.Value.Usable(now)).Select(x =>
+                (id: x.Key, peer: x.Value, advance: cue.Action == "play" ? x.Value.Profile.AdvanceFrom(local) : 0)).ToArray();
+            int extra = targets.Select(t => t.advance).Prepend(0).Max();
+            long due = now + (wait + extra) * 1000L;
             if (cue.Running && cue.Action is "observe" or "sync")
                 cue = cue with { Position = Math.Min(86_400_000, cue.Position + wait) };
             var seq = ++sequence;
             var token = life!.Token;
-            foreach (var (id, peer) in peers.Where(x => x.Value.Usable(now)))
+            foreach (var (id, peer, advance) in targets)
             {
-                var packet = new Packet("cue", id, seq, due + peer.Link.Offset, Delay: wait, Command: cue);
+                long sendAt = due - advance * 1000L;
+                var packet = new Packet("cue", id, seq, sendAt + peer.Link.Offset, Delay: wait, Command: cue);
                 Send(peer.End, packet);
-                _ = Retry(peer, packet, due, token);
+                _ = Retry(peer, packet, sendAt, token);
             }
             if (includeHost) receive(cue, due, token);
             return due;
@@ -290,12 +313,16 @@ sealed class Room(Func<bool> available, Action<Cue, long, CancellationToken> rec
             if (host != null)
             {
                 bool ok = locked && now - lastPing < 3_200_000;
+                bool ended = life!.IsCancellationRequested;
                 return new("guest", host.Address.ToString(), null, wait,
-                    [new("Host", host.Address.ToString(), ping, ok ? "Connected" : "Connecting", ok)], notice, ok);
+                    [new("Host", host.Address.ToString(), ping, ok ? "Connected" : ended ? "Ended" : "Connecting", ok)],
+                    notice, ok, ended);
             }
+            var local = profile();
             var list = peers.Values.Select(p => new Seat(p.Name, p.End.Address.ToString(), p.Link.Ping,
                 now - p.Last >= 3_200_000 ? "Disconnected" : !p.Ready ? "No player" : !p.Locked ? "Measuring" : p.Status ?? "Connected",
-                p.Usable(now))).ToArray();
+                p.Usable(now), (p.Profile.StartMs != null && local.StartMs != null) || p.Profile.TrimMs != 0
+                    ? p.Profile.AdvanceFrom(local) : null)).ToArray();
             return new("host", link!.Ip, code, Delay(now), list, notice, list.All(p => p.Ready));
         }
     }

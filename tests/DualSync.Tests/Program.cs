@@ -228,6 +228,7 @@ one.Room.Dispose();
 main.Room.Dispose();
 await Task.Delay(650);
 Check(local.History.Count == 1 && laptop.History.Count == 1, "Leaving cancels pending playback");
+await PlaybackTests.Run(Check, (ready, label) => Wait(ready, label, 7500));
 Console.WriteLine($"All {checks} checks passed.");
 
 sealed class Fake : IPlayer

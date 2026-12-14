@@ -58,9 +58,9 @@ If you already have a Client ID for Dual Sync and both accounts have access, ski
 
 1. On the host, choose **Start a room**. Share the displayed code privately.
 2. On each guest, choose **Join a room**, select the discovered host and enter the code. If discovery fails, type the host IP displayed next to the code. Allow the app on your trusted private network if Windows prompts.
-3. Wait for each laptop to show **Connected**. Use **Search** on the host to look up a song or paste a Spotify track URL. Press play in Dual Sync to use the shared countdown.
+3. Wait for each laptop to show **Connected**. Use **Search** on the host to look up a song or paste a Spotify track URL. Press play in Dual Sync. Let the first song play for a few seconds so each laptop can measure its startup time.
 4. Pause, resume or seek with the bottom controls. Add a song to the local queue with the plus button and use Next to play it. Previous goes back through tracks selected here. The queue clears when the window closes.
-5. If a player falls behind, press **Resync** on the host. **Settings → Follow host and correct drift** controls periodic checks. Leave the room to stop following. Spotify can continue playing independently.
+5. If a player falls behind, press **Resync** on the host. Leave **Settings → Follow host and correct drift** enabled on both laptops for automatic checks. If one speaker consistently sounds late, [adjust guest timing](#adjust-guest-timing). Leave the room to stop following. Spotify can continue playing independently.
 
 ## Search, pins and playlists
 
@@ -86,9 +86,21 @@ Sorting, filtering, **Play all** and **Queue all** apply to loaded songs. Use **
 | Any slower guest, latency spread above 15 ms, missed or stale probes | 500 ms |
 | Clock sync pending or guest just disconnected | Wait before starting |
 
-The host probes each guest every 650 ms and estimates the clock difference from four timestamps. Each guest receives the same deadline translated to its local clock. Commands are acknowledged and retried with the original deadline. Guests that miss a probe fall back to the longer countdown. Lost guests first show a warning, then age out after 16 seconds.
+The host probes each guest every 650 ms and estimates the clock difference from four timestamps. The **Wi-Fi delay** is the minimum time before sending a command to Spotify. Each guest receives a deadline in its own clock. Retries keep that deadline. Guests that miss a probe fall back to the longer countdown. Lost guests first show a warning, then age out after 16 seconds.
 
-**These are command deadlines.** The [Spotify playback API](https://developer.spotify.com/documentation/web-api/reference/start-a-users-playback) accepts a track and a position. It has no guaranteed start time or fully buffered signal. Internet latency, Spotify and speakers can still introduce echo. Dual Sync checks playback about every five seconds during a room and requests a correction for estimated differences of at least 300 ms, with a cooldown. It cannot measure the sound leaving the speakers. Starting in Spotify directly means guests catch up after the host reports the new playback state.
+Each laptop estimates how long Spotify takes to start from the first reliable playback position. Dual Sync uses the median of up to five recent starts. If the host takes 80 ms and the guest takes 260 ms, the guest gets Play 180 ms earlier on the next song. **Devices** shows the planned difference relative to the host, capped at 450 ms in either direction. Both players can start at the beginning of the song.
+
+Dual Sync checks again after starting, resuming or seeking during playback. If the estimated gap is at least 80 ms and large enough to distinguish from the uncertainty in both readings, the guest can seek to catch up or move back. Later checks run about every five seconds, with a 300 ms threshold and a cooldown to avoid repeated jumps. **Resync** bypasses these thresholds. Songs started directly in Spotify can only be followed after the host detects them.
+
+### Adjust guest timing
+
+The [Spotify playback API](https://developer.spotify.com/documentation/web-api/reference/start-a-users-playback) reports playback progress. Dual Sync cannot hear your speakers. Internet delays, player buffering and Bluetooth can still cause echo.
+
+1. Update both laptops and start a couple of songs from Dual Sync. Leave **Follow host and correct drift** on.
+2. If you still hear an echo, open **Settings → Guest timing** on the guest. If the guest sounds late, try **+10 ms**. If it sounds early, try **−10 ms**. The slider covers −300 to +300 ms.
+3. Choose **Save timing**, then **Resync** on the host or start another song. Repeat in small steps. When changing speakers, use **Reset to zero** and **Save timing** to clear the adjustment.
+
+Windows saves timing for the last selected player in `%LOCALAPPDATA%\DualSyncSpotify\timing.json` with a hash of its device ID. On startup, samples older than a day are ignored. The speaker adjustment stays until you change it or disconnect Spotify. The room receives the estimated startup time and guest adjustment. The timing file contains no track history or account credentials.
 
 Use normal Spotify tracks available to all accounts. Local files, podcasts, unavailable tracks, private sessions and restricted players may not work. If Spotify returns 403, verify Premium and the developer app allowlist. A 429 pauses API requests. Wi-Fi client isolation or a firewall can block discovery or control. The app never changes network or firewall settings.
 
@@ -112,7 +124,7 @@ dotnet run --project src/DualSync
 
 To build the setup program locally on Windows, install [Inno Setup 7](https://jrsoftware.org/inno-setup/downloads) and run `./scripts/build-installer.ps1` after publishing. Pass `-Compiler` with the full path to `ISCC.exe` if it is installed in a custom location. The output is `publish/DualSync-Setup-win-x64.exe`.
 
-The tests run without credentials. They cover the clock, adaptive delay, simulated Spotify HTTP responses, playlist permissions, pin storage, sorting, authentication, replay handling and a real UDP loopback room with two guests. The Windows workflow launches both the portable and installed executables, checks the UI and local API, verifies both shortcut targets, tests an in-place upgrade and checks removal on a clean test account. Sign-in and audible alignment still need a test with real Premium accounts and speakers.
+The tests run without credentials. They cover the clock, adaptive delay, simulated Spotify HTTP responses, playlist permissions, pin storage, sorting, authentication, replay handling and real UDP loopback rooms. Simulated players exercise faster and slower guests, delayed replies, stale progress, startup correction, later starts and manual speaker adjustments. The Windows workflow launches both the portable and installed executables, checks the UI and local API, verifies both shortcut targets, tests an in-place upgrade and checks removal on a clean test account. Sign-in and audible alignment still need a test with real Premium accounts and speakers.
 
 ### Publishing a release
 

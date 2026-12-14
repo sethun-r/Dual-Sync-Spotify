@@ -44,7 +44,8 @@ record Link(string Name, string Ip, string Mask)
 }
 
 record Packet(string Kind, Guid Member, long Seq = 0, long T1 = 0, long T2 = 0, long T3 = 0,
-    string? Name = null, bool Ready = false, int? Ping = null, int Delay = 0, Cue? Command = null, string? State = null);
+    string? Name = null, bool Ready = false, int? Ping = null, int Delay = 0, Cue? Command = null,
+    string? State = null, StartProfile? Profile = null);
 record Offer(string Name, string Ip);
 
 static class Wire

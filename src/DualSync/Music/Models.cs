@@ -15,14 +15,13 @@ record Song(string Id, string Title, string Artist, string? Cover, int Duration,
 }
 record Playlist(string Id, string Title, string Owner, string? Cover, int? Count, bool Editable);
 record Page<T>(T[] Items, int? Next, int? Total, int Skipped = 0);
-record Playing(Song Track, int Position, bool Running, long At)
+record Playing(Song Track, int Position, bool Running, long At, int UncertaintyMs = 0)
 {
     public int AtTime(long instant) => (int)Math.Clamp(Position + (Running ? (instant - At) / 1000 : 0), 0, Track.Duration);
 }
-// Only the track ID, playhead, playing flag and command travel to peers.
-record Cue(string Action, string Id, int Position, bool Running)
+record Cue(string Action, string Id, int Position, bool Running, int UncertaintyMs = 0)
 {
-    public bool Valid => Song.Valid(Id) && Position is >= 0 and <= 86_400_000
+    public bool Valid => Song.Valid(Id) && Position is >= 0 and <= 86_400_000 && UncertaintyMs is >= 0 and <= 60_000
         && Action is "play" or "pause" or "resume" or "seek" or "observe" or "sync";
 }
 

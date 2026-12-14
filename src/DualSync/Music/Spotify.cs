@@ -78,7 +78,9 @@ sealed partial class Spotify(HttpClient http, Authorization auth) : IPlayer
             || !data.TryGetProperty("progress_ms", out var progress) || progress.ValueKind != JsonValueKind.Number
             || !progress.TryGetInt32(out var pos) || Read(data.GetProperty("item")) is not { } track)
             return null;
-        return new(track, pos, data.GetProperty("is_playing").GetBoolean(), (sent + Time.Now) / 2);
+        long received = Time.Now;
+        return new(track, pos, data.GetProperty("is_playing").GetBoolean(), (sent + received) / 2,
+            (int)Math.Min(60_000, (received - sent) / 2000));
     }
     public async Task Apply(Cue cue, CancellationToken token)
     {
